@@ -1,0 +1,4295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小学5年算数「変わり方を調べよう」学習プリント作成アプリ</title>
+<style>
+  /* =====================================================================
+   * SECTION 1: Design Tokens & Global Base
+   * ===================================================================== */
+  :root {
+    --font-ud: 'UD Digi Kyokasho N-R', 'UD デジタル 教科書体 N-R', 'BIZ UDPGothic', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    --bg-app: #edf2f7;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f7fafc;
+    --ink-main: #1a202c;
+    --ink-muted: #52606d;
+    --ink-light: #7b8794;
+    --border: #d9e2ec;
+    --border-strong: #9fb3c8;
+
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #eff6ff;
+    --accent: #0f766e;
+    --accent-soft: #f0fdfa;
+
+    --dom-c: #1d4ed8;
+    --dom-c-bg: #eff6ff;
+    --dom-a: #047857;
+    --dom-a-bg: #ecfdf5;
+    --dom-b: #b45309;
+    --dom-b-bg: #fffbeb;
+    --dom-d: #6d28d9;
+    --dom-d-bg: #f5f3ff;
+
+    --ans-red: #c81e1e;
+    --ans-bg: #fff5f5;
+
+    --header-h: 52px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --shadow-sheet: 0 10px 28px rgba(15, 23, 42, 0.16);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: var(--font-ud);
+    color: var(--ink-main);
+    background: var(--bg-app);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  ruby {
+    ruby-position: over;
+  }
+  rt {
+    font-size: 0.56em;
+    color: #374151;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  .hide-ruby rt {
+    display: none;
+  }
+
+  /* =====================================================================
+   * SECTION 2: Fixed Compact Top Header & Tabs
+   * ===================================================================== */
+  .app-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--header-h);
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+    z-index: 100;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1d4ed8, #0f766e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tab-bar {
+    display: flex;
+    align-items: center;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover {
+    color: var(--ink-main);
+  }
+
+  .tab-btn.active {
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn-generate-top {
+    border: none;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
+    transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .btn-generate-top:hover {
+    background: linear-gradient(135deg, #1e40af, #1d4ed8);
+    transform: translateY(-1px);
+  }
+
+  .btn-generate-top:active {
+    transform: translateY(0);
+  }
+
+  /* =====================================================================
+   * SECTION 3: Main Views & Auto-Scaled Non-Scroll Settings Dashboard
+   * ===================================================================== */
+  .app-main {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+  }
+
+  .view-panel {
+    width: 100%;
+    height: 100%;
+    display: none;
+  }
+
+  .view-panel.active {
+    display: flex;
+  }
+
+  /* Settings viewport container (strictly no scroll) */
+  #viewSettings {
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(29, 78, 216, 0.06), transparent 40%),
+      radial-gradient(circle at 88% 82%, rgba(15, 118, 110, 0.06), transparent 40%),
+      var(--bg-app);
+  }
+
+  /* Scaled stage wrapper maintains exact visual footprint */
+  .settings-scale-slot {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .settings-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    display: grid;
+    gap: 12px;
+    padding: 6px;
+  }
+
+  /* Landscape dashboard layout: 1280 x 672 reference */
+  .settings-stage.mode-landscape {
+    width: 1280px;
+    height: 672px;
+    grid-template-columns: 344px 1fr;
+    grid-template-rows: 1fr;
+  }
+
+  /* Portrait dashboard layout: 780 x 1030 reference */
+  .settings-stage.mode-portrait {
+    width: 780px;
+    height: 1030px;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .settings-stage.mode-portrait .sidebar-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .panel-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Section header layout inside left sidebar boxes */
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .panel-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink-main);
+  }
+
+  .panel-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* Preset Grid */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .preset-btn {
+    border: 1.5px solid var(--border);
+    background: var(--bg-subtle);
+    border-radius: 8px;
+    padding: 5.5px 7.5px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5px;
+    transition: all 0.14s ease;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--border-strong);
+    background: #ffffff;
+  }
+
+  .preset-btn.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: inset 0 0 0 1px rgba(29, 78, 216, 0.15);
+  }
+
+  .preset-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink-main);
+    line-height: 1.25;
+  }
+
+  .preset-btn.active .preset-name {
+    color: var(--primary);
+  }
+
+  .preset-desc {
+    font-size: 10px;
+    color: var(--ink-muted);
+    line-height: 1.2;
+  }
+
+  /* Sheet Count */
+  .count-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .count-input-wrap {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .count-step {
+    width: 28px;
+    height: 30px;
+    border: none;
+    background: #f1f5f9;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .count-step:hover {
+    background: #e2e8f0;
+  }
+
+  .count-input {
+    width: 44px;
+    height: 30px;
+    border: none;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+
+  .count-input::-webkit-outer-spin-button,
+  .count-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .quick-counts {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .quick-btn {
+    flex: 1;
+    height: 30px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    padding: 0 2px;
+    white-space: nowrap;
+  }
+
+  .quick-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .quick-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  /* Print Header Options */
+  .field-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    margin-bottom: 2px;
+    display: block;
+  }
+
+  .text-input, .select-input {
+    width: 100%;
+    height: 31px;
+    border: 1.2px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 0 9px;
+    font-size: 12.5px;
+    background: #ffffff;
+    outline: none;
+  }
+
+  .text-input:focus, .select-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+  }
+
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+  }
+
+  .mini-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-main);
+    cursor: pointer;
+    user-select: none;
+    padding: 3px 4px;
+    border-radius: 5px;
+  }
+
+  .mini-check:hover {
+    background: var(--bg-subtle);
+  }
+
+  .mini-check input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--primary);
+    margin: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .seg-row {
+    display: flex;
+    background: var(--bg-app);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--border);
+  }
+
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    padding: 5px 4px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+  }
+
+  .seg-btn.active {
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  }
+
+  .summary-cta {
+    margin-top: auto;
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #ffffff;
+    border-radius: var(--radius-md);
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .settings-stage.mode-portrait .summary-cta {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+  }
+
+  .summary-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #dbeafe;
+    gap: 10px;
+  }
+
+  .settings-stage.mode-portrait .summary-stats {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .summary-stats strong {
+    font-size: 15px;
+    color: #ffffff;
+    font-weight: 800;
+  }
+
+  /* Density Balance Meter (ゆとり / ちょうどいい / 密) */
+  .density-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
+    padding: 5px 8px 4px;
+  }
+
+  .density-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #dbeafe;
+    line-height: 1.2;
+  }
+
+  .density-label {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .density-status {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.25;
+  }
+
+  .density-status.status-none {
+    background: rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
+  }
+  .density-status.status-relaxed {
+    background: rgba(56, 189, 248, 0.24);
+    color: #bae6fd;
+  }
+  .density-status.status-good {
+    background: rgba(74, 222, 128, 0.24);
+    color: #bbf7d0;
+  }
+  .density-status.status-dense {
+    background: rgba(251, 146, 60, 0.30);
+    color: #fed7aa;
+  }
+
+  .density-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      rgba(56, 189, 248, 0.16) 0%,
+      rgba(56, 189, 248, 0.16) 50%,
+      rgba(74, 222, 128, 0.20) 50%,
+      rgba(74, 222, 128, 0.20) 75%,
+      rgba(251, 146, 60, 0.22) 75%,
+      rgba(251, 146, 60, 0.22) 100%
+    );
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .density-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.22s ease, background 0.22s ease;
+  }
+  .density-fill.status-none { background: #94a3b8; }
+  .density-fill.status-relaxed { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+  .density-fill.status-good { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  .density-fill.status-dense { background: linear-gradient(90deg, #f59e0b, #fb7185); }
+
+  .density-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.2px;
+    background: rgba(255, 255, 255, 0.55);
+    pointer-events: none;
+  }
+
+  .density-scale {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    font-size: 9px;
+    color: #cbd5e1;
+    line-height: 1.1;
+  }
+  .density-scale span:nth-child(1) { text-align: left; }
+  .density-scale span:nth-child(2) { text-align: center; }
+  .density-scale span:nth-child(3) { text-align: right; }
+
+  .btn-create-main {
+    width: 100%;
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-shadow: 0 3px 10px rgba(234, 88, 12, 0.35);
+    transition: transform 0.12s ease, filter 0.14s ease;
+  }
+
+  .settings-stage.mode-portrait .btn-create-main {
+    width: auto;
+    padding: 0 22px;
+    flex-shrink: 0;
+  }
+
+  .btn-create-main:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  /* Domain Cards 2x2 Grid */
+  .domains-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .domain-card {
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    position: relative;
+    overflow: hidden;
+    transition: opacity 0.18s ease, border-color 0.18s ease;
+  }
+
+  .domain-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+  }
+
+  .domain-card[data-domain="C"]::before { background: var(--dom-c); }
+  .domain-card[data-domain="A"]::before { background: var(--dom-a); }
+  .domain-card[data-domain="B"]::before { background: var(--dom-b); }
+  .domain-card[data-domain="D"]::before { background: var(--dom-d); }
+
+  .domain-card.is-off {
+    opacity: 0.56;
+    background: #f8fafc;
+  }
+
+  .domain-card.is-off .domain-controls {
+    pointer-events: none;
+  }
+
+  .domain-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 2px;
+    border-bottom: 1px solid #eef2f6;
+    padding-bottom: 7px;
+  }
+
+  .domain-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .domain-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .domain-card[data-domain="C"] .domain-dot { background: var(--dom-c); }
+  .domain-card[data-domain="A"] .domain-dot { background: var(--dom-a); }
+  .domain-card[data-domain="B"] .domain-dot { background: var(--dom-b); }
+  .domain-card[data-domain="D"] .domain-dot { background: var(--dom-d); }
+
+  .domain-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink-main);
+    line-height: 1.15;
+  }
+
+  .domain-subtitle {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  /* Switch */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    background: #cbd5e1;
+    border-radius: 999px;
+    transition: background 0.18s ease;
+  }
+
+  .switch-track::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 0.18s ease;
+  }
+
+  .switch input:checked + .switch-track {
+    background: var(--primary);
+  }
+  .domain-card[data-domain="A"] .switch input:checked + .switch-track { background: var(--dom-a); }
+  .domain-card[data-domain="B"] .switch input:checked + .switch-track { background: var(--dom-b); }
+  .domain-card[data-domain="D"] .switch input:checked + .switch-track { background: var(--dom-d); }
+
+  .switch input:checked + .switch-track::after {
+    transform: translateX(20px);
+  }
+
+  .domain-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ctrl-pair-row {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 10px;
+    align-items: end;
+  }
+
+  .qcount-pills {
+    display: flex;
+    gap: 3px;
+    background: var(--bg-app);
+    padding: 2px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+
+  .qcount-pill {
+    flex: 1;
+    height: 27px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .qcount-pill.active {
+    background: #ffffff;
+    color: var(--ink-main);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+  }
+
+  .topics-box {
+    background: var(--bg-subtle);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .topics-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+  }
+
+  .topic-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-main);
+    cursor: pointer;
+    user-select: none;
+    line-height: 1.3;
+  }
+
+  .topic-check input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 1px 0 0 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+  }
+  .domain-card[data-domain="A"] .topic-check input[type="checkbox"] { accent-color: var(--dom-a); }
+  .domain-card[data-domain="B"] .topic-check input[type="checkbox"] { accent-color: var(--dom-b); }
+  .domain-card[data-domain="D"] .topic-check input[type="checkbox"] { accent-color: var(--dom-d); }
+
+  .topic-sub {
+    display: block;
+    font-size: 9.8px;
+    color: var(--ink-muted);
+    font-weight: 400;
+    margin-top: 1px;
+  }
+
+  .domain-foot-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    padding-top: 2px;
+  }
+
+  .inline-option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .inline-option-row .field-label {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  /* =====================================================================
+   * SECTION 4: Preview View & Toolbar
+   * ===================================================================== */
+  #viewPreview {
+    flex-direction: column;
+    background: #d8e1ea;
+  }
+
+  .preview-toolbar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+    z-index: 20;
+  }
+
+  .tb-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tb-seg {
+    display: inline-flex;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .tb-seg button {
+    border: none;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tb-seg button.active {
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+  }
+
+  .tb-btn {
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink-main);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all 0.12s ease;
+  }
+
+  .tb-btn:hover {
+    background: var(--bg-subtle);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .tb-btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .tb-btn.primary:hover {
+    background: var(--primary-hover);
+    color: #ffffff;
+  }
+
+  .tb-page-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-main);
+    padding: 0 4px;
+  }
+
+  .tb-page-btn {
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    border-radius: 6px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tb-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .preview-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 18px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .sheet-scale-slot {
+    position: relative;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sheet);
+    background: #ffffff;
+  }
+
+  /* =====================================================================
+   * SECTION 5: Strict A4 Portrait Worksheet Styling (210mm x 297mm)
+   * Narrower outer margins & compact header to maximize problem area
+   * ===================================================================== */
+  .sheet-page {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    color: #111827;
+    font-family: var(--font-ud);
+    padding: 5.5mm 7mm 4.5mm 7mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    transform-origin: top left;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Compact Worksheet Header */
+  .ws-header {
+    border-bottom: 1.4px solid #111827;
+    padding-bottom: 1.4mm;
+    margin-bottom: 2mm;
+    flex-shrink: 0;
+  }
+
+  .ws-top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 7.2pt;
+    color: #374151;
+    margin-bottom: 0.5mm;
+    line-height: 1.2;
+  }
+
+  .ws-unit-tag {
+    background: #f3f4f6;
+    border: 0.65px solid #9ca3af;
+    padding: 0.25mm 1.6mm;
+    border-radius: 3px;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .ws-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5mm;
+    min-height: 6.4mm;
+  }
+
+  .ws-title {
+    font-size: 13pt;
+    font-weight: 800;
+    margin: 0;
+    color: #000000;
+    letter-spacing: 0.02em;
+    line-height: 1.12;
+  }
+
+  .ws-ans-stamp {
+    border: 1.3px solid var(--ans-red);
+    color: var(--ans-red);
+    font-size: 8.5pt;
+    font-weight: 800;
+    padding: 0.35mm 2.4mm;
+    border-radius: 3px;
+    background: var(--ans-bg);
+    white-space: nowrap;
+    flex-shrink: 0;
+    line-height: 1.15;
+  }
+
+  .ws-info-bar {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 3mm;
+    margin-top: 1mm;
+  }
+
+  .ws-name-box {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 3mm;
+    border-bottom: 1px solid #111827;
+    padding-bottom: 0.5mm;
+    font-size: 8.8pt;
+  }
+
+  .ws-date-slot {
+    font-size: 8.5pt;
+    white-space: nowrap;
+  }
+
+  .ws-grade-slot {
+    white-space: nowrap;
+    font-weight: 700;
+  }
+
+  .ws-name-slot {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 2mm;
+  }
+
+  .ws-score-box {
+    width: 26mm;
+    height: 7.8mm;
+    border: 1.1px solid #111827;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.4mm 1.5mm;
+    flex-shrink: 0;
+    background: #fafafa;
+  }
+
+  .ws-score-label {
+    font-size: 6pt;
+    color: #4b5563;
+    line-height: 1;
+  }
+
+  .ws-score-val {
+    text-align: right;
+    font-size: 9.2pt;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* Worksheet Body & Auto-Fit Inner */
+  .sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-body-inner {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--q-gap, 3.6mm);
+    font-size: var(--ws-font, 9.8pt);
+    line-height: var(--ws-lh, 1.48);
+    transform-origin: top left;
+  }
+
+  /* Temporary class while measuring natural (un-stretched) content height */
+  .sheet-body-inner.is-measuring {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  /* Answer space modes (used as fallback defaults before dynamic fit) */
+  .sheet-page.space-compact { --ans-min-h: 5.5mm; --q-pad-b: 2.2mm; }
+  .sheet-page.space-normal  { --ans-min-h: 7mm;   --q-pad-b: 2.8mm; }
+  .sheet-page.space-wide    { --ans-min-h: 9.2mm; --q-pad-b: 3.4mm; }
+
+  /* Question Block expands proportionally to fill A4 naturally */
+  .q-block {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    border-bottom: 0.65px dashed #cbd5e1;
+    padding-top: var(--q-pad-t, 0.6mm);
+    padding-bottom: var(--q-pad-b, 2.8mm);
+    break-inside: avoid;
+  }
+  .sheet-body-inner.is-measuring .q-block {
+    flex: 0 0 auto !important;
+  }
+  .q-block:first-child {
+    padding-top: 0;
+  }
+  .q-block:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .q-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.8mm;
+    margin-bottom: 1.1mm;
+  }
+
+  .q-num {
+    width: 5.6mm;
+    height: 5.6mm;
+    min-width: 5.6mm;
+    border: 1.15px solid #111827;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9em;
+    font-weight: 800;
+    background: #f9fafb;
+    line-height: 1;
+    margin-top: 0.35mm;
+  }
+
+  .q-prompt-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .q-meta-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.6mm;
+    margin-right: 1.5mm;
+    vertical-align: middle;
+  }
+
+  .q-dom-badge {
+    font-size: 0.72em;
+    font-weight: 700;
+    padding: 0.25mm 1.5mm;
+    border-radius: 2.5px;
+    border: 0.65px solid #6b7280;
+    background: #f9fafb;
+    color: #1f2937;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .q-points {
+    font-size: 0.74em;
+    color: #4b5563;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .q-prompt {
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .q-content {
+    padding-left: 7mm;
+    display: flex;
+    flex-direction: column;
+    gap: var(--q-inner-gap, 1.8mm);
+  }
+
+  /* Sub-questions */
+  .q-sub-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--q-sub-gap, 1.6mm);
+  }
+
+  .q-sub-item {
+    display: flex;
+    align-items: baseline;
+    gap: 1.4mm;
+    flex-wrap: wrap;
+  }
+
+  .q-sub-label {
+    font-weight: 700;
+    color: #111827;
+    flex-shrink: 0;
+  }
+
+  .q-sub-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Answer lines & slots (strictly identical geometry blank vs red-answer) */
+  .ans-line {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30mm;
+    min-height: var(--ans-min-h, 7mm);
+    border-bottom: 1px solid #111827;
+    padding: 0 2mm;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 1mm;
+    font-weight: 700;
+  }
+
+  .ans-line.xs {
+    min-width: 14mm;
+  }
+
+  .ans-line.sm {
+    min-width: 22mm;
+  }
+
+  .ans-line.wide {
+    min-width: 58mm;
+  }
+
+  .ans-fill-text {
+    color: var(--ans-red);
+    font-weight: 800;
+  }
+
+  /* Choice Grid (box-shadow highlight keeps exact same box size) */
+  .choice-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.6mm 2.4mm;
+  }
+
+  .choice-grid.cols-1 {
+    grid-template-columns: 1fr;
+  }
+
+  .choice-item {
+    border: 0.75px solid #9ca3af;
+    border-radius: 3px;
+    padding: 1.4mm 2.2mm;
+    font-size: 0.92em;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8mm;
+    line-height: 1.38;
+  }
+
+  .choice-item.inline-row {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.4mm;
+  }
+
+  .choice-item.is-target-ans {
+    border-color: var(--ans-red);
+    box-shadow: inset 0 0 0 0.8px var(--ans-red);
+    background: var(--ans-bg);
+  }
+
+  .choice-mark {
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  /* Correspondence Tables */
+  .ws-table-wrap {
+    margin: 0.4mm 0;
+    overflow: hidden;
+  }
+
+  table.ws-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92em;
+    table-layout: fixed;
+    border: 1.1px solid #111827;
+  }
+
+  table.ws-table.narrow {
+    width: 94%;
+  }
+
+  table.ws-table th,
+  table.ws-table td {
+    border: 0.7px solid #374151;
+    padding: 1.2mm 1.5mm;
+    text-align: center;
+    vertical-align: middle;
+    height: var(--ws-tbl-h, 7.6mm);
+  }
+
+  table.ws-table th {
+    background: #f3f4f6;
+    font-weight: 700;
+    color: #111827;
+    width: 34mm;
+    text-align: left;
+    padding-left: 2mm;
+    font-size: 0.88em;
+    line-height: 1.15;
+  }
+
+  td.blank-cell {
+    background: #ffffff;
+  }
+
+  .tbl-ans-val {
+    color: var(--ans-red);
+    font-weight: 800;
+  }
+
+  /* SVG Box (scaled dynamically to display figures as large as possible) */
+  .ws-svg-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8mm 1mm;
+    background: #ffffff;
+    width: 100%;
+  }
+
+  .ws-svg-box svg {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: var(--svg-max-h, 52mm);
+    display: block;
+    overflow: visible;
+  }
+
+  .ws-svg-box.fig-large svg {
+    max-height: var(--fig-svg-max-h, 66mm);
+  }
+
+  .ws-multi-card .ws-svg-box svg {
+    max-height: var(--multi-svg-max-h, 40mm);
+  }
+
+  .ws-multi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.2mm;
+  }
+
+  .ws-multi-card {
+    border: 0.75px solid #9ca3af;
+    border-radius: 3px;
+    padding: 1.5mm 2mm;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 1mm;
+  }
+
+  .ws-multi-title {
+    font-size: 0.86em;
+    font-weight: 800;
+    color: #111827;
+    border-bottom: 0.6px solid #e5e7eb;
+    padding-bottom: 0.6mm;
+  }
+
+  /* Compact Footer */
+  .ws-footer {
+    border-top: 0.65px solid #d1d5db;
+    margin-top: 1.2mm;
+    padding-top: 0.7mm;
+    display: flex;
+    justify-content: space-between;
+    font-size: 6.8pt;
+    color: #6b7280;
+    flex-shrink: 0;
+    line-height: 1.1;
+  }
+
+  /* Toast notification (replaces alert/confirm) */
+  .toast-box {
+    position: fixed;
+    top: calc(var(--header-h) + 10px);
+    right: 16px;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .toast-item {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .toast-item.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .toast-item.warn {
+    background: #b45309;
+  }
+
+  /* =====================================================================
+   * SECTION 6: Strict Print Styles (@media print)
+   * ===================================================================== */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 210mm !important;
+      height: auto !important;
+      overflow: visible !important;
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .app-header,
+    .preview-toolbar,
+    #viewSettings,
+    .toast-box {
+      display: none !important;
+    }
+
+    .app-main {
+      position: static !important;
+      overflow: visible !important;
+    }
+
+    #viewPreview {
+      display: block !important;
+      background: #ffffff !important;
+    }
+
+    .preview-scroll {
+      display: block !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      gap: 0 !important;
+    }
+
+    .sheet-scale-slot {
+      width: 210mm !important;
+      height: 297mm !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      page-break-after: always !important;
+      break-after: page !important;
+      overflow: hidden !important;
+    }
+
+    .sheet-scale-slot:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+
+    .sheet-page {
+      transform: none !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- =================================================================
+       Fixed Top Header
+       ================================================================= -->
+  <header class="app-header">
+    <div class="brand-wrap">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <line x1="7" y1="9" x2="17" y2="9"/>
+          <line x1="7" y1="13" x2="13" y2="13"/>
+          <circle cx="16.5" cy="14.5" r="2"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">5年算数 プリントメーカー</div>
+        <div class="brand-sub">変わり方を調べよう（１）比例・（２）変わり方調べ</div>
+      </div>
+    </div>
+
+    <nav class="tab-bar" aria-label="画面切り替え">
+      <button type="button" class="tab-btn active" id="tabSettings" data-tab="settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        問題設定
+      </button>
+      <button type="button" class="tab-btn" id="tabPreview" data-tab="preview">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+        プリントプレビュー
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="btn-generate-top" id="btnGenerateTop">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        プリントを作成する
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast notifications -->
+  <div class="toast-box" id="toastBox" aria-live="polite"></div>
+
+  <!-- =================================================================
+       Main Area
+       ================================================================= -->
+  <main class="app-main">
+
+    <!-- ======================= VIEW 1: SETTINGS ======================= -->
+    <section class="view-panel active" id="viewSettings">
+      <div class="settings-scale-slot" id="settingsScaleSlot">
+        <div class="settings-stage mode-landscape" id="settingsStage">
+
+          <!-- Left / Top Sidebar: Basic, Presets, Sheet Count, Paper Options -->
+          <div class="sidebar-col">
+            <div class="panel-box">
+              <div class="panel-head">
+                <div class="panel-title">単元モード・プリセット</div>
+                <span class="panel-badge">ワンクリック</span>
+              </div>
+              <div class="preset-grid" id="presetGrid">
+                <button type="button" class="preset-btn active" data-preset="balanced">
+                  <span class="preset-name">4領域バランス総合</span>
+                  <span class="preset-desc">4つの内容をバランス出題</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="prop">
+                  <span class="preset-name">単元（１）比例集中</span>
+                  <span class="preset-desc">倍関係・弁別・直方体と円</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="pattern">
+                  <span class="preset-name">単元（２）変わり方集中</span>
+                  <span class="preset-desc">規則性・立式・ぼうと階段</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="weakness">
+                  <span class="preset-name">つまずき克服コース</span>
+                  <span class="preset-desc">比例の弁別＋□と△の立式</span>
+                </button>
+              </div>
+
+              <div style="margin-top:4px;">
+                <label class="field-label" for="sheetCountInput">作成枚数（1〜20枚・毎回ランダム生成）</label>
+                <div class="count-row">
+                  <div class="count-input-wrap">
+                    <button type="button" class="count-step" id="countDec" aria-label="枚数を減らす">−</button>
+                    <input type="number" class="count-input" id="sheetCountInput" min="1" max="20" value="2">
+                    <button type="button" class="count-step" id="countInc" aria-label="枚数を増やす">＋</button>
+                  </div>
+                  <div class="quick-counts" id="quickCounts">
+                    <button type="button" class="quick-btn" data-val="1">1枚</button>
+                    <button type="button" class="quick-btn" data-val="3">3枚</button>
+                    <button type="button" class="quick-btn" data-val="5">5枚</button>
+                    <button type="button" class="quick-btn" data-val="10">10枚</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-box">
+              <div class="panel-head">
+                <div class="panel-title">用紙・ヘッダー設定</div>
+                <span class="panel-badge">A4縦</span>
+              </div>
+              <div>
+                <label class="field-label" for="titleInput">プリントのタイトル</label>
+                <input type="text" class="text-input" id="titleInput" value="変わり方を調べよう（比例・変わり方調べ）" maxlength="36">
+              </div>
+              <div class="toggle-grid">
+                <label class="mini-check"><input type="checkbox" id="optShowName" checked>なまえ・日付欄</label>
+                <label class="mini-check"><input type="checkbox" id="optShowScore" checked>得点欄（/100点）</label>
+                <label class="mini-check"><input type="checkbox" id="optShowBadge" checked>内容バッジ表示</label>
+                <label class="mini-check"><input type="checkbox" id="optShowPoints" checked>配点表示</label>
+                <label class="mini-check"><input type="checkbox" id="optShowRuby" checked>ふりがな表示</label>
+              </div>
+              <div>
+                <span class="field-label">解答欄の広さ</span>
+                <div class="seg-row" id="ansSpaceGroup">
+                  <button type="button" class="seg-btn" data-space="compact">コンパクト</button>
+                  <button type="button" class="seg-btn active" data-space="normal">標準</button>
+                  <button type="button" class="seg-btn" data-space="wide">広め</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-cta">
+              <div class="summary-stats">
+                <span>1枚あたり <strong id="sumQuestions">4</strong> 問</span>
+                <span>合計 <strong id="sumTotalPages">2</strong> 枚作成</span>
+              </div>
+              <div class="density-meter" aria-live="polite">
+                <div class="density-head">
+                  <span class="density-label">紙面のバランス</span>
+                  <span class="density-status status-good" id="densityStatus">ちょうどいい</span>
+                </div>
+                <div class="density-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58" id="densityTrack">
+                  <div class="density-fill status-good" id="densityFill" style="width: 58%;"></div>
+                  <span class="density-tick" style="left: 50%;" title="ゆとり / ちょうどいい の境目"></span>
+                  <span class="density-tick" style="left: 75%;" title="ちょうどいい / 密 の境目"></span>
+                </div>
+                <div class="density-scale">
+                  <span>ゆとり</span>
+                  <span>ちょうどいい</span>
+                  <span>密</span>
+                </div>
+              </div>
+              <button type="button" class="btn-create-main" id="btnGenerateMain">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/>
+                </svg>
+                プリントを作成する
+              </button>
+            </div>
+          </div>
+
+          <!-- Right / Bottom 2x2 Grid: 4 Curriculum Cards (No A/B/C/D labels) -->
+          <div class="domains-grid">
+
+            <!-- Card 1: 変化と関係 -->
+            <section class="domain-card" data-domain="C" id="cardC">
+              <div class="domain-card-head">
+                <div class="domain-title-wrap">
+                  <span class="domain-dot" aria-hidden="true"></span>
+                  <div>
+                    <div class="domain-title">変化と関係（中核）</div>
+                    <div class="domain-subtitle">比例の理解・弁別・規則性の発見と予測</div>
+                  </div>
+                </div>
+                <label class="switch" title="変化と関係の出題ON/OFF">
+                  <input type="checkbox" id="domC_on" checked>
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="domain-controls">
+                <div class="ctrl-pair-row">
+                  <div>
+                    <span class="field-label">1枚あたりの出題数</span>
+                    <div class="qcount-pills" data-domain="C" id="domC_count">
+                      <button type="button" class="qcount-pill" data-val="0">0</button>
+                      <button type="button" class="qcount-pill active" data-val="1">1</button>
+                      <button type="button" class="qcount-pill" data-val="2">2</button>
+                      <button type="button" class="qcount-pill" data-val="3">3</button>
+                      <button type="button" class="qcount-pill" data-val="4">4</button>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="field-label">難易度</span>
+                    <div class="seg-row" data-domain="C" id="domC_diff">
+                      <button type="button" class="seg-btn" data-val="basic">基礎</button>
+                      <button type="button" class="seg-btn active" data-val="standard">標準</button>
+                      <button type="button" class="seg-btn" data-val="applied">応用</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="topics-box">
+                  <span class="field-label">扱う題材（複数選択）</span>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="c_prop_calc" checked>
+                    <span>比例の倍関係・未知の値<span class="topic-sub">一方が2倍・3倍…になると他方も2倍・3倍</span></span>
+                  </label>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="c_prop_discrim" checked>
+                    <span>比例・非比例の弁別<span class="topic-sub">比例するものを選ぶ（表・文章）</span></span>
+                  </label>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="c_nonprop_pattern" checked>
+                    <span>規則性の発見と予測<span class="topic-sub">増え方を見つけて10番目・20番目を予想</span></span>
+                  </label>
+                </div>
+                <div class="domain-foot-note">
+                  <span>東京書籍「変わり方を調べよう（１）・（２）」</span>
+                  <span id="domC_stat">出題中：1問</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 2: 数と計算 -->
+            <section class="domain-card" data-domain="A" id="cardA">
+              <div class="domain-card-head">
+                <div class="domain-title-wrap">
+                  <span class="domain-dot" aria-hidden="true"></span>
+                  <div>
+                    <div class="domain-title">数と計算（一般化・立式）</div>
+                    <div class="domain-subtitle">□と△の式・代入・多面的な立式</div>
+                  </div>
+                </div>
+                <label class="switch" title="数と計算の出題ON/OFF">
+                  <input type="checkbox" id="domA_on" checked>
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="domain-controls">
+                <div class="ctrl-pair-row">
+                  <div>
+                    <span class="field-label">1枚あたりの出題数</span>
+                    <div class="qcount-pills" data-domain="A" id="domA_count">
+                      <button type="button" class="qcount-pill" data-val="0">0</button>
+                      <button type="button" class="qcount-pill active" data-val="1">1</button>
+                      <button type="button" class="qcount-pill" data-val="2">2</button>
+                      <button type="button" class="qcount-pill" data-val="3">3</button>
+                      <button type="button" class="qcount-pill" data-val="4">4</button>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="field-label">難易度</span>
+                    <div class="seg-row" data-domain="A" id="domA_diff">
+                      <button type="button" class="seg-btn" data-val="basic">基礎</button>
+                      <button type="button" class="seg-btn active" data-val="standard">標準</button>
+                      <button type="button" class="seg-btn" data-val="applied">応用</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="topics-box">
+                  <span class="field-label">扱う題材（複数選択）</span>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="a_formula" checked>
+                    <span>言葉の式と □・△ の立式<span class="topic-sub">決まった数×□＝△ や a×□＋b＝△ など</span></span>
+                  </label>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="a_subst" checked>
+                    <span>□に数をあてはめて計算<span class="topic-sub">代入計算・応用では△から□の逆算も</span></span>
+                  </label>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="a_multi_expr" checked>
+                    <span>多面的な立式（図と式の結びつけ）<span class="topic-sub">同じ並びを異なる2つの考え方・式で表す</span></span>
+                  </label>
+                </div>
+                <div class="domain-foot-note">
+                  <span>□と△を使った式表現</span>
+                  <span id="domA_stat">出題中：1問</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 3: 図形 -->
+            <section class="domain-card" data-domain="B" id="cardB">
+              <div class="domain-card-head">
+                <div class="domain-title-wrap">
+                  <span class="domain-dot" aria-hidden="true"></span>
+                  <div>
+                    <div class="domain-title">図形（視覚モデル・SVG）</div>
+                    <div class="domain-subtitle">直方体・円・多角形のぼう・階段ブロック</div>
+                  </div>
+                </div>
+                <label class="switch" title="図形の出題ON/OFF">
+                  <input type="checkbox" id="domB_on" checked>
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="domain-controls">
+                <div class="ctrl-pair-row">
+                  <div>
+                    <span class="field-label">1枚あたりの出題数（最大3問）</span>
+                    <div class="qcount-pills" data-domain="B" id="domB_count">
+                      <button type="button" class="qcount-pill" data-val="0">0</button>
+                      <button type="button" class="qcount-pill active" data-val="1">1</button>
+                      <button type="button" class="qcount-pill" data-val="2">2</button>
+                      <button type="button" class="qcount-pill" data-val="3">3</button>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="field-label">難易度</span>
+                    <div class="seg-row" data-domain="B" id="domB_diff">
+                      <button type="button" class="seg-btn" data-val="basic">基礎</button>
+                      <button type="button" class="seg-btn active" data-val="standard">標準</button>
+                      <button type="button" class="seg-btn" data-val="applied">応用</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="topics-box">
+                  <span class="field-label">描画する図形モデル（複数選択）</span>
+                  <div class="topics-grid-2">
+                    <label class="topic-check">
+                      <input type="checkbox" data-topic="b_prism" checked>
+                      <span>直方体<span class="topic-sub">高さと体積（比例）</span></span>
+                    </label>
+                    <label class="topic-check">
+                      <input type="checkbox" data-topic="b_circle" checked>
+                      <span>円<span class="topic-sub">直径と円周（比例）</span></span>
+                    </label>
+                    <label class="topic-check">
+                      <input type="checkbox" data-topic="b_tri" checked>
+                      <span>正三角形のぼう<span class="topic-sub">2本ずつ増える</span></span>
+                    </label>
+                    <label class="topic-check">
+                      <input type="checkbox" data-topic="b_sq" checked>
+                      <span>正方形のぼう<span class="topic-sub">3本ずつ増える</span></span>
+                    </label>
+                    <label class="topic-check">
+                      <input type="checkbox" data-topic="b_pent" checked>
+                      <span>正五角形のぼう<span class="topic-sub">4本ずつ増える</span></span>
+                    </label>
+                    <label class="topic-check">
+                      <input type="checkbox" data-topic="b_stairs" checked>
+                      <span>階段ブロック<span class="topic-sub">まわり・ブロック数</span></span>
+                    </label>
+                  </div>
+                </div>
+                <div class="domain-foot-note">
+                  <span>細線インラインSVGを大きく描画</span>
+                  <span id="domB_stat">出題中：1問</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 4: データの活用 -->
+            <section class="domain-card" data-domain="D" id="cardD">
+              <div class="domain-card-head">
+                <div class="domain-title-wrap">
+                  <span class="domain-dot" aria-hidden="true"></span>
+                  <div>
+                    <div class="domain-title">データの活用（対応表）</div>
+                    <div class="domain-subtitle">対応表の整理・穴埋め・横と縦の読み取り</div>
+                  </div>
+                </div>
+                <label class="switch" title="データの活用の出題ON/OFF">
+                  <input type="checkbox" id="domD_on" checked>
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="domain-controls">
+                <div class="ctrl-pair-row">
+                  <div>
+                    <span class="field-label">1枚あたりの出題数</span>
+                    <div class="qcount-pills" data-domain="D" id="domD_count">
+                      <button type="button" class="qcount-pill" data-val="0">0</button>
+                      <button type="button" class="qcount-pill active" data-val="1">1</button>
+                      <button type="button" class="qcount-pill" data-val="2">2</button>
+                      <button type="button" class="qcount-pill" data-val="3">3</button>
+                      <button type="button" class="qcount-pill" data-val="4">4</button>
+                    </div>
+                  </div>
+                  <div>
+                    <span class="field-label">難易度</span>
+                    <div class="seg-row" data-domain="D" id="domD_diff">
+                      <button type="button" class="seg-btn" data-val="basic">基礎</button>
+                      <button type="button" class="seg-btn active" data-val="standard">標準</button>
+                      <button type="button" class="seg-btn" data-val="applied">応用</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="topics-box">
+                  <span class="field-label">扱う題材（複数選択）</span>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="d_table_prop" checked>
+                    <span>比例の対応表（穴埋め＋横と縦）<span class="topic-sub">倍関係と「下÷上＝決まった数」の読み取り</span></span>
+                  </label>
+                  <label class="topic-check">
+                    <input type="checkbox" data-topic="d_table_pattern" checked>
+                    <span>変わり方の対応表（穴埋め＋きまり）<span class="topic-sub">増分（＋aずつ）と「a×□＋b＝△」の発見</span></span>
+                  </label>
+                  <div class="inline-option-row">
+                    <label class="field-label" for="domD_blanks">対応表の空らん数</label>
+                    <select class="select-input" id="domD_blanks" style="width:128px; height:27px; font-size:11.5px;">
+                      <option value="auto" selected>難易度におまかせ</option>
+                      <option value="2">2こ</option>
+                      <option value="3">3こ</option>
+                      <option value="4">4こ</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="domain-foot-note">
+                  <span>表の横方向・縦方向の両視点</span>
+                  <span id="domD_stat">出題中：1問</span>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= VIEW 2: PREVIEW ======================= -->
+    <section class="view-panel" id="viewPreview">
+      <div class="preview-toolbar">
+        <div class="tb-group">
+          <div class="tb-seg" id="outputModeGroup" title="出力モード切り替え">
+            <button type="button" class="active" data-mode="blank">問題用紙のみ</button>
+            <button type="button" data-mode="overlay">解答付き（赤字）</button>
+            <button type="button" data-mode="separate">問題＋赤字解答を一括出力</button>
+          </div>
+        </div>
+
+        <div class="tb-group">
+          <div class="tb-page-nav" title="ページ移動">
+            <button type="button" class="tb-page-btn" id="btnPrevPage" aria-label="前のページ">‹</button>
+            <span id="pageIndicator">1 / 2 ページ</span>
+            <button type="button" class="tb-page-btn" id="btnNextPage" aria-label="次のページ">›</button>
+          </div>
+
+          <div class="tb-seg" id="zoomGroup" title="表示倍率">
+            <button type="button" class="active" data-zoom="auto">自動</button>
+            <button type="button" data-zoom="0.75">75%</button>
+            <button type="button" data-zoom="1">100%</button>
+          </div>
+
+          <button type="button" class="tb-btn" id="btnShuffle">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>
+            </svg>
+            再生成
+          </button>
+
+          <button type="button" class="tb-btn primary" id="btnPrint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            印刷 / PDF保存
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-scroll" id="previewScroll">
+        <!-- Generated A4 pages are inserted here -->
+      </div>
+    </section>
+
+  </main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * SECTION 1: Utilities & State Management
+   * ===================================================================== */
+  const DOMAIN_META = {
+    C: { label: '変化と関係', short: '変化と関係' },
+    A: { label: '数と計算',   short: '数と計算' },
+    B: { label: '図形',       short: '図形' },
+    D: { label: 'データの活用', short: 'データの活用' }
+  };
+
+  const state = {
+    activeTab: 'settings',
+    preset: 'balanced',
+    sheetCount: 2,
+    title: '変わり方を調べよう（比例・変わり方調べ）',
+    showName: true,
+    showScore: true,
+    showBadge: true,
+    showPoints: true,
+    showRuby: true,
+    ansSpace: 'normal', // 'compact' | 'normal' | 'wide'
+    outputMode: 'blank', // 'blank' | 'overlay' | 'separate'
+    zoomMode: 'auto',    // 'auto' | '0.75' | '1'
+    currentPageIndex: 0,
+    domains: {
+      C: { enabled: true, count: 1, diff: 'standard', topics: ['c_prop_calc', 'c_prop_discrim', 'c_nonprop_pattern'] },
+      A: { enabled: true, count: 1, diff: 'standard', topics: ['a_formula', 'a_subst', 'a_multi_expr'] },
+      B: { enabled: true, count: 1, diff: 'standard', topics: ['b_prism', 'b_circle', 'b_tri', 'b_sq', 'b_pent', 'b_stairs'] },
+      D: { enabled: true, count: 1, diff: 'standard', topics: ['d_table_prop', 'd_table_pattern'], blanks: 'auto' }
+    },
+    worksheets: []
+  };
+
+  const PRESETS = {
+    balanced: {
+      title: '変わり方を調べよう（4領域バランス総合）',
+      domains: {
+        C: { enabled: true, count: 1, diff: 'standard', topics: ['c_prop_calc', 'c_prop_discrim', 'c_nonprop_pattern'] },
+        A: { enabled: true, count: 1, diff: 'standard', topics: ['a_formula', 'a_subst', 'a_multi_expr'] },
+        B: { enabled: true, count: 1, diff: 'standard', topics: ['b_prism', 'b_circle', 'b_tri', 'b_sq', 'b_pent', 'b_stairs'] },
+        D: { enabled: true, count: 1, diff: 'standard', topics: ['d_table_prop', 'd_table_pattern'], blanks: 'auto' }
+      }
+    },
+    prop: {
+      title: '変わり方を調べよう（１）比例集中',
+      domains: {
+        C: { enabled: true, count: 2, diff: 'standard', topics: ['c_prop_calc', 'c_prop_discrim'] },
+        A: { enabled: true, count: 1, diff: 'basic',    topics: ['a_formula', 'a_subst'] },
+        B: { enabled: true, count: 1, diff: 'standard', topics: ['b_prism', 'b_circle'] },
+        D: { enabled: true, count: 1, diff: 'standard', topics: ['d_table_prop'], blanks: 'auto' }
+      }
+    },
+    pattern: {
+      title: '変わり方を調べよう（２）変わり方調べ',
+      domains: {
+        C: { enabled: true, count: 1, diff: 'standard', topics: ['c_nonprop_pattern'] },
+        A: { enabled: true, count: 1, diff: 'standard', topics: ['a_multi_expr', 'a_formula'] },
+        B: { enabled: true, count: 2, diff: 'standard', topics: ['b_tri', 'b_sq', 'b_pent', 'b_stairs'] },
+        D: { enabled: true, count: 1, diff: 'standard', topics: ['d_table_pattern'], blanks: 'auto' }
+      }
+    },
+    weakness: {
+      title: 'つまずき克服（比例弁別・□と△の立式）',
+      domains: {
+        C: { enabled: true, count: 2, diff: 'standard', topics: ['c_prop_discrim'] },
+        A: { enabled: true, count: 2, diff: 'standard', topics: ['a_formula', 'a_multi_expr'] },
+        B: { enabled: false, count: 0, diff: 'basic',   topics: ['b_tri', 'b_sq'] },
+        D: { enabled: true, count: 1, diff: 'basic',    topics: ['d_table_prop', 'd_table_pattern'], blanks: '2' }
+      }
+    }
+  };
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function fmtNum(n) {
+    const rounded = Math.round(n * 1000) / 1000;
+    return String(rounded);
+  }
+
+  function r(kanji, yomi) {
+    return `<ruby>${kanji}<rt>${yomi}</rt></ruby>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg, type = 'info') {
+    try {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'toast-item' + (type === 'warn' ? ' warn' : '');
+      el.textContent = msg;
+      box.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      setTimeout(() => {
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  /* =====================================================================
+   * SECTION 2: Shared Table HTML Builder
+   * (Identical cell dimensions in problem and red-answer views)
+   * ===================================================================== */
+  function buildTableHTML({ xLabel, yLabel, xVals, yVals, blanks = new Set(), isAnswer = false, narrow = false }) {
+    const xCells = xVals.map((v, i) => {
+      const key = `x${i}`;
+      const isBlank = blanks.has(key);
+      if (isBlank) {
+        return `<td class="blank-cell">${isAnswer ? `<span class="tbl-ans-val">${fmtNum(v)}</span>` : ''}</td>`;
+      }
+      return `<td>${fmtNum(v)}</td>`;
+    }).join('');
+
+    const yCells = yVals.map((v, i) => {
+      const key = `y${i}`;
+      const isBlank = blanks.has(key);
+      if (isBlank) {
+        return `<td class="blank-cell">${isAnswer ? `<span class="tbl-ans-val">${fmtNum(v)}</span>` : ''}</td>`;
+      }
+      return `<td>${fmtNum(v)}</td>`;
+    }).join('');
+
+    return `<div class="ws-table-wrap">
+      <table class="ws-table${narrow ? ' narrow' : ''}">
+        <tbody>
+          <tr><th>${xLabel}</th>${xCells}</tr>
+          <tr><th>${yLabel}</th>${yCells}</tr>
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  /* =====================================================================
+   * SECTION 3: Inline SVG Generators (Refined Fine Strokes)
+   * ===================================================================== */
+
+  // 3.1 Rectangular Prisms (Fixed base area, changing height -> volume)
+  function svgPrisms(baseW, baseD, heights) {
+    const count = heights.length;
+    const maxH = Math.max(...heights);
+    const wPx = 48;
+    const depthX = 16;
+    const depthY = -10;
+    const hScale = 58 / maxH;
+    // Widen horizontal margins and spacing so height labels never overlap lines or neighbors
+    const gapX = 70;
+    const startX = 50;
+    const baselineY = 82;
+    const totalW = startX + count * wPx + (count - 1) * gapX + 68;
+    const totalH = 104;
+
+    let parts = '';
+    heights.forEach((h, i) => {
+      const hPx = Math.max(14, h * hScale);
+      const x0 = startX + i * (wPx + gapX);
+      const y0 = baselineY - hPx;
+
+      const fBL = [x0, baselineY];
+      const fBR = [x0 + wPx, baselineY];
+      const fTL = [x0, y0];
+      const fTR = [x0 + wPx, y0];
+      const bBL = [fBL[0] + depthX, fBL[1] + depthY];
+      const bBR = [fBR[0] + depthX, fBR[1] + depthY];
+      const bTL = [fTL[0] + depthX, fTL[1] + depthY];
+      const bTR = [fTR[0] + depthX, fTR[1] + depthY];
+
+      // Hidden dashed edges (fine)
+      parts += `<line x1="${fBL[0]}" y1="${fBL[1]}" x2="${bBL[0]}" y2="${bBL[1]}" stroke="#6b7280" stroke-width="0.55" stroke-dasharray="2.5,2"/>`;
+      parts += `<line x1="${bBL[0]}" y1="${bBL[1]}" x2="${bBR[0]}" y2="${bBR[1]}" stroke="#6b7280" stroke-width="0.55" stroke-dasharray="2.5,2"/>`;
+      parts += `<line x1="${bBL[0]}" y1="${bBL[1]}" x2="${bTL[0]}" y2="${bTL[1]}" stroke="#6b7280" stroke-width="0.55" stroke-dasharray="2.5,2"/>`;
+
+      // Faces (fine crisp borders)
+      parts += `<polygon points="${fTL.join(',')} ${fTR.join(',')} ${bTR.join(',')} ${bTL.join(',')}" fill="#e5e7eb" stroke="#111827" stroke-width="0.8" stroke-linejoin="round"/>`;
+      parts += `<polygon points="${fTR.join(',')} ${bTR.join(',')} ${bBR.join(',')} ${fBR.join(',')}" fill="#d1d5db" stroke="#111827" stroke-width="0.8" stroke-linejoin="round"/>`;
+      parts += `<polygon points="${fTL.join(',')} ${fTR.join(',')} ${fBR.join(',')} ${fBL.join(',')}" fill="#ffffff" fill-opacity="0.9" stroke="#111827" stroke-width="0.88" stroke-linejoin="round"/>`;
+
+      // Base dimensions on first prism only
+      if (i === 0) {
+        parts += `<text x="${x0 + wPx / 2}" y="${baselineY + 12}" text-anchor="middle" font-size="10" fill="#111827" font-weight="700">${baseW}cm</text>`;
+        parts += `<text x="${bBR[0] + 5}" y="${(baselineY + bBR[1]) / 2 + 3.5}" text-anchor="start" font-size="9.2" fill="#111827" font-weight="700">${baseD}cm</text>`;
+      }
+
+      // Height dimension line (extra clearance between line, ticks, and label text)
+      if (i === 0) {
+        parts += `<line x1="${x0 - 7}" y1="${y0}" x2="${x0 - 7}" y2="${baselineY}" stroke="#111827" stroke-width="0.6"/>`;
+        parts += `<line x1="${x0 - 10}" y1="${y0}" x2="${x0 - 2.5}" y2="${y0}" stroke="#374151" stroke-width="0.55"/>`;
+        parts += `<line x1="${x0 - 10}" y1="${baselineY}" x2="${x0 - 2.5}" y2="${baselineY}" stroke="#374151" stroke-width="0.55"/>`;
+        parts += `<text x="${x0 - 13}" y="${(y0 + baselineY) / 2 + 3.5}" text-anchor="end" font-size="10" fill="#111827" font-weight="700">${h}cm</text>`;
+      } else {
+        const hx = bBR[0] + 9;
+        parts += `<line x1="${bBR[0] + 2.5}" y1="${bBR[1]}" x2="${hx + 2.5}" y2="${bBR[1]}" stroke="#374151" stroke-width="0.55"/>`;
+        parts += `<line x1="${bTR[0] + 2.5}" y1="${bTR[1]}" x2="${hx + 2.5}" y2="${bTR[1]}" stroke="#374151" stroke-width="0.55"/>`;
+        parts += `<line x1="${hx}" y1="${bTR[1]}" x2="${hx}" y2="${bBR[1]}" stroke="#111827" stroke-width="0.6"/>`;
+        parts += `<polygon points="${hx},${bTR[1]} ${hx - 1.9},${bTR[1] + 4} ${hx + 1.9},${bTR[1] + 4}" fill="#111827"/>`;
+        parts += `<polygon points="${hx},${bBR[1]} ${hx - 1.9},${bBR[1] - 4} ${hx + 1.9},${bBR[1] - 4}" fill="#111827"/>`;
+        parts += `<text x="${hx + 6.5}" y="${(bTR[1] + bBR[1]) / 2 + 3.5}" font-size="10" fill="#111827" font-weight="700">${h}cm</text>`;
+      }
+    });
+
+    const dispW = Math.min(680, Math.round(totalW * 1.8));
+    const dispH = Math.round(dispW * totalH / totalW);
+    return `<svg viewBox="0 0 ${totalW} ${totalH}" width="${dispW}" height="${dispH}" style="aspect-ratio:${totalW}/${totalH};" role="img" aria-label="底面積が同じ直方体の図">${parts}</svg>`;
+  }
+
+  // 3.2 Circles (Diameter & Circumference)
+  function svgCircles(diameters) {
+    const maxD = Math.max(...diameters);
+    const maxR = 27;
+    const gap = 38;
+    let curX = 24;
+    const cy = 31;
+    let parts = '';
+
+    diameters.forEach(d => {
+      const rad = (d / maxD) * maxR;
+      const cx = curX + rad;
+
+      parts += `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="#f9fafb" stroke="#111827" stroke-width="0.9"/>`;
+      parts += `<line x1="${cx - rad}" y1="${cy}" x2="${cx + rad}" y2="${cy}" stroke="#374151" stroke-width="0.58" stroke-dasharray="3.5,2"/>`;
+      parts += `<circle cx="${cx}" cy="${cy}" r="1.5" fill="#111827"/>`;
+      parts += `<text x="${cx}" y="${cy + maxR + 13}" text-anchor="middle" font-size="9" font-weight="700" fill="#111827">直径 ${d}cm</text>`;
+
+      curX += rad * 2 + gap;
+    });
+
+    const totalW = curX - gap + 24;
+    const totalH = 77;
+    const dispW = Math.min(620, Math.round(totalW * 1.95));
+    const dispH = Math.round(dispW * totalH / totalW);
+    return `<svg viewBox="0 0 ${totalW} ${totalH}" width="${dispW}" height="${dispH}" style="aspect-ratio:${totalW}/${totalH};" role="img" aria-label="直径の異なる円の図">${parts}</svg>`;
+  }
+
+  // 3.3 Polygon Stick Diagram (solid lines only, refined thin strokes)
+  function svgPolySticks(sides, counts, options = {}) {
+    const highlightMode = options.highlightMode || 'none';
+    const single = Boolean(options.single);
+    const s = sides === 5 ? (single ? 20 : 15) : sides === 4 ? (single ? 30 : 21) : (single ? 34 : 23);
+
+    const deg = Math.PI / 180;
+    const hTri = s * Math.sqrt(3) / 2;
+    const c72 = Math.cos(72 * deg);
+    const s72 = Math.sin(72 * deg);
+    const c36 = Math.cos(36 * deg);
+    const s36 = Math.sin(36 * deg);
+    const cycleX = 2 + 2 * c72;
+    const maxN = Math.max(...counts);
+
+    let yBase, totalH;
+    if (sides === 3) {
+      yBase = hTri + (single ? 10 : 12);
+      totalH = yBase + (single ? 10 : 22);
+    } else if (sides === 4) {
+      yBase = s + (single ? 10 : 12);
+      totalH = yBase + (single ? 10 : 22);
+    } else {
+      yBase = (s72 + s36) * s + (single ? 10 : 12);
+      totalH = yBase + (maxN >= 2 ? s36 * s : 0) + (single ? 10 : 22);
+    }
+
+    const gap = single ? 0 : (sides === 5 ? 24 : 26);
+    let curX = single ? 14 : 16;
+    let parts = '';
+    const dotSet = new Set();
+
+    const drawStick = (p1, p2, color, width) => {
+      parts += `<line x1="${p1[0].toFixed(2)}" y1="${p1[1].toFixed(2)}" x2="${p2[0].toFixed(2)}" y2="${p2[1].toFixed(2)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+      dotSet.add(`${p1[0].toFixed(1)},${p1[1].toFixed(1)}`);
+      dotSet.add(`${p2[0].toFixed(1)},${p2[1].toFixed(1)}`);
+    };
+
+    const upPent = (x0, pairIdx) => {
+      const dx = pairIdx * cycleX;
+      return {
+        P0: [x0 + dx * s, yBase],
+        P1: [x0 + (dx + 1) * s, yBase],
+        P2: [x0 + (dx + 1 + c72) * s, yBase - s72 * s],
+        P3: [x0 + (dx + 0.5) * s, yBase - (s72 + s36) * s],
+        P4: [x0 + (dx - c72) * s, yBase - s72 * s]
+      };
+    };
+
+    const dnPent = (x0, pairIdx) => {
+      const dx = pairIdx * cycleX;
+      return {
+        P1: [x0 + (dx + 1) * s, yBase],
+        P2: [x0 + (dx + 1 + c72) * s, yBase - s72 * s],
+        Q3: [x0 + (dx + 2 + c72) * s, yBase - s72 * s],
+        Q2: [x0 + (dx + 2 + 2 * c72) * s, yBase],
+        Q0: [x0 + (dx + 1 + c36) * s, yBase + s36 * s]
+      };
+    };
+
+    counts.forEach(n => {
+      dotSet.clear();
+      let spanW = 0;
+      let leftStick = null;
+      const groups = [];
+
+      if (sides === 3) {
+        spanW = (n / 2 + 0.5) * s;
+        const B = i => [curX + i * s, yBase];
+        const T = i => [curX + (i + 0.5) * s, yBase - hTri];
+        leftStick = [B(0), T(0)];
+        for (let k = 0; k < n; k++) {
+          if (k === 0) {
+            groups.push([[B(0), B(1)], [T(0), B(1)]]);
+          } else if (k % 2 === 1) {
+            const j = (k + 1) / 2;
+            groups.push([[T(j - 1), T(j)], [T(j), B(j)]]);
+          } else {
+            const j = k / 2 + 1;
+            groups.push([[B(j - 1), B(j)], [T(j - 1), B(j)]]);
+          }
+        }
+      } else if (sides === 4) {
+        spanW = n * s;
+        const yTop = yBase - s;
+        leftStick = [[curX, yBase], [curX, yTop]];
+        for (let k = 0; k < n; k++) {
+          const lx = curX + k * s;
+          const rx = lx + s;
+          groups.push([
+            [[lx, yTop], [rx, yTop]],
+            [[lx, yBase], [rx, yBase]],
+            [[rx, yTop], [rx, yBase]]
+          ]);
+        }
+      } else {
+        spanW = (n + (n + 1) * c72) * s;
+        const x0 = curX + c72 * s;
+        const u0 = upPent(x0, 0);
+        leftStick = [u0.P4, u0.P0];
+        for (let k = 0; k < n; k++) {
+          const pairIdx = Math.floor(k / 2);
+          if (k % 2 === 0) {
+            const u = upPent(x0, pairIdx);
+            groups.push([[u.P0, u.P1], [u.P1, u.P2], [u.P2, u.P3], [u.P3, u.P4]]);
+          } else {
+            const d = dnPent(x0, pairIdx);
+            groups.push([[d.P1, d.Q0], [d.Q0, d.Q2], [d.Q2, d.Q3], [d.Q3, d.P2]]);
+          }
+        }
+      }
+
+      if (highlightMode === 'first_plus_rest') {
+        drawStick(leftStick[0], leftStick[1], '#dc2626', 1.65);
+        groups.forEach((grp, k) => {
+          const col = k % 2 === 0 ? '#1d4ed8' : '#0f766e';
+          grp.forEach(st => drawStick(st[0], st[1], col, 1.25));
+        });
+      } else if (highlightMode === 'first_poly_plus_rest') {
+        drawStick(leftStick[0], leftStick[1], '#dc2626', 1.45);
+        groups.forEach((grp, k) => {
+          const col = k === 0 ? '#dc2626' : (k % 2 === 1 ? '#1d4ed8' : '#0f766e');
+          const lw = k === 0 ? 1.45 : 1.25;
+          grp.forEach(st => drawStick(st[0], st[1], col, lw));
+        });
+      } else if (highlightMode === 'top_bottom_vert' && sides === 4) {
+        drawStick(leftStick[0], leftStick[1], '#dc2626', 1.35);
+        groups.forEach(grp => {
+          // grp[0]=top, grp[1]=bottom, grp[2]=right
+          drawStick(grp[0][0], grp[0][1], '#1d4ed8', 1.35);
+          drawStick(grp[1][0], grp[1][1], '#1d4ed8', 1.35);
+          drawStick(grp[2][0], grp[2][1], '#dc2626', 1.35);
+        });
+      } else {
+        drawStick(leftStick[0], leftStick[1], '#111827', 0.95);
+        groups.forEach(grp => grp.forEach(st => drawStick(st[0], st[1], '#111827', 0.95)));
+      }
+
+      dotSet.forEach(pt => {
+        const [px, py] = pt.split(',');
+        parts += `<circle cx="${px}" cy="${py}" r="${highlightMode === 'none' ? '1.15' : '1.0'}" fill="#374151"/>`;
+      });
+
+      if (!single) {
+        parts += `<text x="${(curX + spanW / 2).toFixed(1)}" y="${(totalH - 6).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#111827">${n}こ</text>`;
+      }
+
+      curX += spanW + gap;
+    });
+
+    const totalW = Math.ceil(curX - gap + (single ? 14 : 16));
+    const ceilH = Math.ceil(totalH);
+    const dispW = single ? Math.min(260, Math.round(totalW * 2.1)) : Math.min(640, Math.round(totalW * 1.95));
+    const dispH = Math.round(dispW * ceilH / totalW);
+    const polyName = sides === 3 ? '正三角形' : sides === 4 ? '正方形' : '正五角形';
+    return `<svg viewBox="0 0 ${totalW} ${ceilH}" width="${dispW}" height="${dispH}" style="aspect-ratio:${totalW}/${ceilH};" role="img" aria-label="ぼうで並べた${polyName}の図">${parts}</svg>`;
+  }
+
+  // 3.4 Staircase Blocks Diagram (perimeter or total block count)
+  function svgStairs(stepsList, mode = 'blocks') {
+    const cell = 13;
+    const gap = 28;
+    const maxSteps = Math.max(...stepsList);
+    const baseLineY = maxSteps * cell + 10;
+    const totalH = baseLineY + 20;
+    let curX = 18;
+    let parts = '';
+
+    stepsList.forEach(n => {
+      const stairW = n * cell;
+      for (let row = 0; row < n; row++) {
+        const cols = n - row;
+        const y = baseLineY - (row + 1) * cell;
+        for (let col = 0; col < cols; col++) {
+          const x = curX + col * cell;
+          const fill = mode === 'perimeter' ? '#f9fafb' : (row % 2 === 0 ? '#e5e7eb' : '#f3f4f6');
+          const stroke = mode === 'perimeter' ? '#9ca3af' : '#111827';
+          const sw = mode === 'perimeter' ? '0.55' : '0.78';
+          parts += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        }
+      }
+
+      if (mode === 'perimeter') {
+        let d = `M ${curX} ${baseLineY} L ${curX + n * cell} ${baseLineY}`;
+        for (let step = 0; step < n; step++) {
+          const topY = baseLineY - (step + 1) * cell;
+          const rightX = curX + (n - step) * cell;
+          const leftX = curX + (n - step - 1) * cell;
+          d += ` L ${rightX} ${topY} L ${leftX} ${topY}`;
+        }
+        d += ' Z';
+        parts += `<path d="${d}" fill="none" stroke="#111827" stroke-width="1.25" stroke-linejoin="round"/>`;
+      }
+
+      parts += `<text x="${(curX + stairW / 2).toFixed(1)}" y="${(baseLineY + 13).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#111827">${n}だん</text>`;
+      curX += stairW + gap;
+    });
+
+    const totalW = Math.ceil(curX - gap + 18);
+    const dispW = Math.min(620, Math.round(totalW * 2.0));
+    const dispH = Math.round(dispW * totalH / totalW);
+    return `<svg viewBox="0 0 ${totalW} ${totalH}" width="${dispW}" height="${dispH}" style="aspect-ratio:${totalW}/${totalH};" role="img" aria-label="階段じょうに並べたブロックの図">${parts}</svg>`;
+  }
+
+  // 3.5 Tape Overlap Diagram (solid lines only, refined thin strokes)
+  function svgTapeOverlap(len, ov, count = 3) {
+    const totalReal = count * len - (count - 1) * ov;
+    const totalW = 386;
+    const totalH = 82;
+    const padX = 28;
+    const drawW = totalW - padX * 2;
+    const pxPerCm = drawW / totalReal;
+    const tapeW = len * pxPerCm;
+    const ovW = ov * pxPerCm;
+    const stepX = (len - ov) * pxPerCm;
+    const tapeY = 30;
+    const tapeH = 22;
+
+    let parts = '';
+    for (let i = 0; i < count; i++) {
+      const tx = padX + i * stepX;
+      parts += `<rect x="${tx.toFixed(1)}" y="${tapeY}" width="${tapeW.toFixed(1)}" height="${tapeH}" fill="${i % 2 === 0 ? '#ffffff' : '#f8fafc'}" fill-opacity="0.88" stroke="#111827" stroke-width="0.78"/>`;
+    }
+
+    for (let i = 0; i < count - 1; i++) {
+      const ox = padX + (i + 1) * stepX;
+      parts += `<rect x="${ox.toFixed(1)}" y="${tapeY}" width="${ovW.toFixed(1)}" height="${tapeH}" fill="#dbeafe" fill-opacity="0.72" stroke="#1d4ed8" stroke-width="0.75"/>`;
+    }
+
+    // First tape length dimension (top)
+    const t1End = padX + tapeW;
+    parts += `<line x1="${padX}" y1="${tapeY - 12}" x2="${padX}" y2="${tapeY - 2}" stroke="#374151" stroke-width="0.6"/>`;
+    parts += `<line x1="${t1End.toFixed(1)}" y1="${tapeY - 12}" x2="${t1End.toFixed(1)}" y2="${tapeY - 2}" stroke="#374151" stroke-width="0.6"/>`;
+    parts += `<line x1="${padX}" y1="${tapeY - 8}" x2="${t1End.toFixed(1)}" y2="${tapeY - 8}" stroke="#111827" stroke-width="0.65"/>`;
+    parts += `<polygon points="${padX},${tapeY - 8} ${padX + 4},${tapeY - 10} ${padX + 4},${tapeY - 6}" fill="#111827"/>`;
+    parts += `<polygon points="${t1End.toFixed(1)},${tapeY - 8} ${(t1End - 4).toFixed(1)},${tapeY - 10} ${(t1End - 4).toFixed(1)},${tapeY - 6}" fill="#111827"/>`;
+    parts += `<text x="${(padX + tapeW / 2).toFixed(1)}" y="${tapeY - 12}" text-anchor="middle" font-size="9" font-weight="700" fill="#111827">${len}cm</text>`;
+
+    // First overlap label (inside/below seam with solid guide line)
+    const ov1X = padX + stepX;
+    const ov1Mid = ov1X + ovW / 2;
+    const ovTopY = tapeY + tapeH + 2;
+    parts += `<line x1="${ov1X.toFixed(1)}" y1="${ovTopY}" x2="${ov1X.toFixed(1)}" y2="${ovTopY + 7}" stroke="#1d4ed8" stroke-width="0.65"/>`;
+    parts += `<line x1="${(ov1X + ovW).toFixed(1)}" y1="${ovTopY}" x2="${(ov1X + ovW).toFixed(1)}" y2="${ovTopY + 7}" stroke="#1d4ed8" stroke-width="0.65"/>`;
+    parts += `<line x1="${ov1X.toFixed(1)}" y1="${ovTopY + 4}" x2="${(ov1X + ovW).toFixed(1)}" y2="${ovTopY + 4}" stroke="#1d4ed8" stroke-width="0.7"/>`;
+    parts += `<text x="${ov1Mid.toFixed(1)}" y="${ovTopY + 13.5}" text-anchor="middle" font-size="8" font-weight="700" fill="#1d4ed8">のりしろ ${ov}cm</text>`;
+
+    // Total length dimension (bottom)
+    const endX = padX + drawW;
+    const botY = 70;
+    parts += `<line x1="${padX}" y1="${tapeY + tapeH + 3}" x2="${padX}" y2="${botY + 3}" stroke="#374151" stroke-width="0.6"/>`;
+    parts += `<line x1="${endX}" y1="${tapeY + tapeH + 3}" x2="${endX}" y2="${botY + 3}" stroke="#374151" stroke-width="0.6"/>`;
+    parts += `<line x1="${padX}" y1="${botY}" x2="${endX}" y2="${botY}" stroke="#111827" stroke-width="0.65"/>`;
+    parts += `<polygon points="${padX},${botY} ${padX + 4},${botY - 2} ${padX + 4},${botY + 2}" fill="#111827"/>`;
+    parts += `<polygon points="${endX},${botY} ${endX - 4},${botY - 2} ${endX - 4},${botY + 2}" fill="#111827"/>`;
+    parts += `<rect x="${(totalW / 2 - 22).toFixed(1)}" y="${botY - 6}" width="44" height="12" fill="#ffffff"/>`;
+    parts += `<text x="${(totalW / 2).toFixed(1)}" y="${botY + 3}" text-anchor="middle" font-size="8.6" font-weight="700" fill="#111827">？cm</text>`;
+
+    const dispW = Math.min(540, Math.round(totalW * 1.4));
+    const dispH = Math.round(dispW * totalH / totalW);
+    return `<svg viewBox="0 0 ${totalW} ${totalH}" width="${dispW}" height="${dispH}" style="aspect-ratio:${totalW}/${totalH};" role="img" aria-label="テープをのりしろでつなげた図">${parts}</svg>`;
+  }
+
+  /* =====================================================================
+   * SECTION 4: Dynamic Problem Generators (4 Curriculum Domains)
+   * ===================================================================== */
+
+  // --- 変化と関係: 比例の倍関係と未知の値 ---
+  function genCPropCalc(diff) {
+    const scenarios = [
+      { xName: '時間', xUnit: '分', yName: 'たまる水の量', yUnit: 'L', rates: [2, 3, 4, 5, 6, 7, 8, 9, 12], decRates: [0.5, 1.5, 2.5, 3.5, 4.5] },
+      { xName: '長さ', xUnit: 'm', yName: '重さ', yUnit: 'g', rates: [8, 10, 12, 15, 20, 25, 30, 40, 50], decRates: [2.5, 7.5, 12.5, 15.5, 25, 35] },
+      { xName: '買った数', xUnit: '本', yName: '代金', yUnit: '円', rates: [30, 40, 50, 60, 70, 80, 90, 110, 120, 150], decRates: [50, 70, 90, 120, 140, 160] },
+      { xName: '歩いた時間', xUnit: '分', yName: '進んだ道のり', yUnit: 'm', rates: [30, 40, 45, 50, 60, 65, 70, 75, 80], decRates: [55, 65, 75, 85] },
+      { xName: '枚数', xUnit: 'まい', yName: '紙のたばのあつさ', yUnit: 'mm', rates: [1, 2, 3, 4, 5, 6], decRates: [0.5, 1.2, 1.5, 2.5] },
+      { xName: 'リボンの長さ', xUnit: 'm', yName: '代金', yUnit: '円', rates: [40, 50, 60, 80, 90, 120, 140], decRates: [45, 65, 75, 85, 120] },
+      { xName: 'かごの数', xUnit: 'こ', yName: '全体の重さ', yUnit: 'g', rates: [15, 20, 25, 30, 40, 50, 60, 80], decRates: [12.5, 22.5, 35, 45] },
+      { xName: '読んだ時間', xUnit: '分', yName: '読んだページ', yUnit: 'ページ', rates: [2, 3, 4, 5, 6, 8], decRates: [1.5, 2.5, 3.5] }
+    ];
+    const sc = pick(scenarios);
+    let k, x1, x2, x3;
+    if (diff === 'basic') {
+      k = pick(sc.rates.slice(0, Math.max(4, Math.ceil(sc.rates.length * 0.7))));
+      x1 = pick([1, 2, 3]);
+      const ms = shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2).sort((p, q) => p - q);
+      x2 = x1 * ms[0];
+      x3 = x1 * ms[1];
+    } else if (diff === 'standard') {
+      k = pick(sc.rates);
+      x1 = pick([1, 2, 3, 4, 5]);
+      const ms = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 12]).slice(0, 2).sort((p, q) => p - q);
+      x2 = x1 * ms[0];
+      x3 = x1 * ms[1];
+    } else {
+      k = pick(sc.decRates);
+      x1 = pick([2, 4, 5]);
+      const m2Candidates = x1 % 2 === 0 ? [1.5, 2.5, 3.5, 4.5, 3, 4] : [2, 3, 4, 5];
+      const m2 = pick(m2Candidates);
+      const m3Candidates = [4, 5, 6, 7, 8, 9, 10, 12].filter(v => v > m2);
+      const m3 = pick(m3Candidates);
+      x2 = Math.round(x1 * m2 * 100) / 100;
+      x3 = Math.round(x1 * m3 * 100) / 100;
+    }
+
+    const y1 = Math.round(k * x1 * 100) / 100;
+    const y2 = Math.round(k * x2 * 100) / 100;
+    const y3 = Math.round(k * x3 * 100) / 100;
+
+    const tblBlank = buildTableHTML({
+      xLabel: `${sc.xName} (${sc.xUnit})`,
+      yLabel: `${sc.yName} (${sc.yUnit})`,
+      xVals: [x1, x2, x3],
+      yVals: [y1, y2, y3],
+      blanks: new Set(['y1', 'x2']),
+      isAnswer: false,
+      narrow: true
+    });
+    const tblAns = buildTableHTML({
+      xLabel: `${sc.xName} (${sc.xUnit})`,
+      yLabel: `${sc.yName} (${sc.yUnit})`,
+      xVals: [x1, x2, x3],
+      yVals: [y1, y2, y3],
+      blanks: new Set(['y1', 'x2']),
+      isAnswer: true,
+      narrow: true
+    });
+
+    const prompt = `${sc.xName}と${sc.yName}は${r('比例', 'ひれい')}しています。下の表の空らんをうめて、①・②に答えましょう。`;
+
+    return {
+      domain: 'C',
+      type: 'c_prop_calc',
+      prompt,
+      render(isAns) {
+        return `${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">${fmtNum(x2)}${sc.xUnit}のときの${sc.yName}は何${sc.yUnit}ですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${fmtNum(y2)}${sc.yUnit}</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">${sc.yName}が${fmtNum(y3)}${sc.yUnit}になるとき、${sc.xName}は何${sc.xUnit}ですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${fmtNum(x3)}${sc.xUnit}</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- 変化と関係: 比例・非比例の弁別（理由を問わないシンプル形式） ---
+  function genCPropDiscrim(diff) {
+    const labels = ['ア', 'イ', 'ウ', 'エ'];
+    const propPool = [
+      () => { const p = pick([30, 50, 60, 80, 100, 120, 150]); return { text: `1こ${p}円のえんぴつを買った本数と代金` }; },
+      () => { return { text: `1辺の長さが変わる正方形の1辺とまわりの長さ` }; },
+      () => { return { text: `1辺の長さが変わる正三角形の1辺とまわりの長さ` }; },
+      () => { const w = pick([1, 2, 3, 4, 5, 6]); return { text: `1分間に${w}Lずつ水を入れるときの、時間とたまる水の量` }; },
+      () => { const m = pick([5, 10, 15, 20, 25, 30]); return { text: `1mの重さが${m}gの針金の長さと重さ` }; },
+      () => { return { text: `同じ速さで歩くときの、時間と進んだ道のり` }; },
+      () => { const t = pick([1, 2, 3, 4]); return { text: `1まいのあつさが${t}mmの紙のまい数と全体のあつさ` }; },
+      () => { const h = pick([3, 4, 5, 6, 8]); return { text: `たての長さが${h}cmの長方形の、横の長さと面積` }; },
+      () => { return { text: `円の直径と円周の長さ` }; },
+      () => { const a = pick([6, 8, 10, 12, 15]); return { text: `底面積が${a}cm²の直方体の、高さと体積` }; }
+    ];
+    const nonPropPool = [
+      () => { const d = pick([1, 2, 3, 4, 5, 6, 25, 28, 30]); return { text: `自分の年齢と、${d}才年上の人の年齢` }; },
+      () => { const tot = pick([8, 10, 12, 15, 20, 24]); return { text: `${tot}こあるあめを分けたときの、食べた数と残りの数` }; },
+      () => { const base = pick([50, 100, 200, 300, 500]); return { text: `はじめから${base}mL入っているびんに水を足したときの、足した時間と全体の量` }; },
+      () => { return { text: `正方形の1辺の長さと面積` }; },
+      () => { const area = pick([12, 16, 18, 24, 30, 36]); return { text: `面積が${area}cm²の長方形の、たての長さと横の長さ` }; },
+      () => { const h = pick([6, 8, 10, 12, 15]); return { text: `長さ${h}cmのろうそくに火をつけたときの、燃えた時間と残りの長さ` }; },
+      () => { const pay = pick([500, 1000]), p = pick([60, 80, 100]); return { text: `${pay}円を出して1こ${p}円のノートを買うときの、冊数とおつり` }; },
+      () => { const perim = pick([12, 16, 20, 24]); return { text: `まわりの長さが${perim}cmの長方形の、たての長さと横の長さ` }; },
+      () => { const base = pick([100, 200, 300]), ride = pick([50, 80, 100]); return { text: `入館料${base}円に1回${ride}円のりものを足したときの、回数と合計代金` }; },
+      () => { return { text: `身長と年齢` }; }
+    ];
+
+    if (diff === 'applied') {
+      // Comparison of Table A vs Table B (no "why not proportional" question)
+      const npType = pick(['linear', 'sum', 'square', 'inv']);
+      let xVals = [1, 2, 3, 4, 5];
+      let nonPropTbl;
+
+      if (npType === 'linear') {
+        const init = pick([1, 2, 3, 4, 5, 6, 8, 10]);
+        const step = pick([1, 2, 3, 4, 5, 6, 7]);
+        nonPropTbl = { xVals, yVals: xVals.map(x => step * x + init), isProp: false };
+      } else if (npType === 'sum') {
+        const sumTot = pick([8, 9, 10, 12, 14, 15, 18, 20, 24]);
+        nonPropTbl = { xVals, yVals: xVals.map(x => sumTot - x), isProp: false };
+      } else if (npType === 'square') {
+        nonPropTbl = { xVals, yVals: xVals.map(x => x * x), isProp: false };
+      } else {
+        const invSet = pick([
+          { c: 12, xs: [1, 2, 3, 4, 6] },
+          { c: 24, xs: [1, 2, 3, 4, 6] },
+          { c: 36, xs: [1, 2, 3, 4, 6] },
+          { c: 48, xs: [2, 3, 4, 6, 8] },
+          { c: 60, xs: [1, 2, 3, 4, 5] }
+        ]);
+        xVals = invSet.xs;
+        nonPropTbl = { xVals, yVals: xVals.map(x => invSet.c / x), isProp: false };
+      }
+
+      const k = pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+      const propTbl = { xVals, yVals: xVals.map(x => k * x), isProp: true };
+
+      const pair = shuffle([propTbl, nonPropTbl]);
+      const propLabel = pair[0].isProp ? '表ア' : '表イ';
+      const tA = buildTableHTML({ xLabel: 'x', yLabel: 'y', xVals: pair[0].xVals, yVals: pair[0].yVals });
+      const tB = buildTableHTML({ xLabel: 'x', yLabel: 'y', xVals: pair[1].xVals, yVals: pair[1].yVals });
+
+      return {
+        domain: 'C',
+        type: 'c_prop_discrim',
+        prompt: `次の「表ア」「表イ」を見て、yがxに${r('比例', 'ひれい')}している方を選びましょう。`,
+        render(isAns) {
+          return `<div class="choice-grid">
+              <div class="choice-item${isAns && pair[0].isProp ? ' is-target-ans' : ''}"><strong>表ア</strong>${tA}</div>
+              <div class="choice-item${isAns && pair[1].isProp ? ' is-target-ans' : ''}"><strong>表イ</strong>${tB}</div>
+            </div>
+            <div class="q-sub-list">
+              <div class="q-sub-item"><span class="q-sub-body">yがxに${r('比例', 'ひれい')}している表：　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${propLabel}</span>` : ''}</span></span></div>
+            </div>`;
+        }
+      };
+    }
+
+    const count = diff === 'basic' ? 3 : 4;
+    const pCount = (diff === 'standard' && Math.random() < 0.5) ? 2 : 1;
+    const chosenP = shuffle(propPool).slice(0, pCount).map(fn => ({ ...fn(), isProp: true }));
+    const chosenNP = shuffle(nonPropPool).slice(0, count - pCount).map(fn => ({ ...fn(), isProp: false }));
+    const items = shuffle([...chosenP, ...chosenNP]).map((it, idx) => ({ ...it, label: labels[idx] }));
+    const propLabels = items.filter(it => it.isProp).map(it => it.label).join('・');
+
+    const prompt = pCount === 1
+      ? `次のア〜${labels[count - 1]}のうち、2つの${r('数量', 'すうりょう')}が${r('比例', 'ひれい')}するものを1つ選びましょう。`
+      : `次のア〜${labels[count - 1]}のうち、2つの${r('数量', 'すうりょう')}が${r('比例', 'ひれい')}するものをすべて選びましょう。`;
+
+    return {
+      domain: 'C',
+      type: 'c_prop_discrim',
+      prompt,
+      render(isAns) {
+        const listHtml = items.map(it =>
+          `<div class="choice-item inline-row${isAns && it.isProp ? ' is-target-ans' : ''}"><span class="choice-mark">${it.label}</span><span>${it.text}</span></div>`
+        ).join('');
+        return `<div class="choice-grid">${listHtml}</div>
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-body">${r('比例', 'ひれい')}するもの：　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${propLabels}</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- 変化と関係: 比例以外の規則性発見と予測 (y = ax + b) ---
+  function genCNonPropPattern(diff) {
+    const mode = pick(['tape', 'seats', 'ribbon', 'water', 'fee', 'box_stack']);
+    let sc, targetX, revX;
+
+    if (mode === 'tape') {
+      const len = pick([4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 20]);
+      const maxOv = Math.min(4, Math.floor((len - 1) / 2));
+      const ov = randInt(1, Math.max(1, maxOv));
+      const a = len - ov;
+      const b = ov;
+      sc = {
+        desc: `長さ${len}cmのテープを、のりしろが${ov}cmになるように横にまっすぐつなげていきます。`,
+        xLabel: 'まい数 (まい)', yLabel: '全体の長さ (cm)',
+        xUnit: 'まい', yUnit: 'cm',
+        a, b, svg: svgTapeOverlap(len, ov, 3)
+      };
+    } else if (mode === 'seats') {
+      const endSeats = pick([2, 4]);
+      const perTable = pick([2, 3, 4, 5, 6]);
+      sc = {
+        desc: `長いテーブルを横に並べます。1だいでは${perTable + endSeats}人が座れ、2だい目からは${perTable}人ずつ座れる人数がふえます。`,
+        xLabel: 'テーブルの数 (だい)', yLabel: '座れる人数 (人)',
+        xUnit: 'だい', yUnit: '人',
+        a: perTable, b: endSeats, svg: ''
+      };
+    } else if (mode === 'ribbon') {
+      const baseCost = pick([30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300]);
+      const unitCost = pick([20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150]);
+      sc = {
+        desc: `${baseCost}円の箱に、1こ${unitCost}円のおかしを1こずつ入れていきます。`,
+        xLabel: 'おかしの数 (こ)', yLabel: '全体の代金 (円)',
+        xUnit: 'こ', yUnit: '円',
+        a: unitCost, b: baseCost, svg: ''
+      };
+    } else if (mode === 'water') {
+      const initL = randInt(1, 15);
+      const rateL = randInt(1, 8);
+      sc = {
+        desc: `はじめに${initL}L入っている水そうに、1分間に${rateL}Lずつ水を入れていきます。`,
+        xLabel: '時間 (分)', yLabel: '水の量 (L)',
+        xUnit: '分', yUnit: 'L',
+        a: rateL, b: initL, svg: ''
+      };
+    } else if (mode === 'fee') {
+      const baseFee = pick([100, 150, 200, 250, 300, 400, 500]);
+      const perUse = pick([20, 30, 40, 50, 60, 80, 100, 120]);
+      sc = {
+        desc: `入園料${baseFee}円をはらい、1回${perUse}円ののりものに何回かのります。`,
+        xLabel: 'のる回数 (回)', yLabel: '全体の代金 (円)',
+        xUnit: '回', yUnit: '円',
+        a: perUse, b: baseFee, svg: ''
+      };
+    } else {
+      const standH = randInt(2, 12);
+      const boxH = randInt(2, 9);
+      sc = {
+        desc: `高さ${standH}cmの台の上に、高さ${boxH}cmの同じ箱を1こずつ積み上げていきます。`,
+        xLabel: '箱の数 (こ)', yLabel: '全体の高さ (cm)',
+        xUnit: 'こ', yUnit: 'cm',
+        a: boxH, b: standH, svg: ''
+      };
+    }
+
+    targetX = diff === 'basic' ? pick([6, 7, 8, 9, 10]) : diff === 'standard' ? pick([10, 11, 12, 15, 16, 18]) : pick([12, 15, 18, 20, 24, 25, 30]);
+    const revCandidates = [7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22].filter(v => v !== targetX);
+    revX = pick(revCandidates);
+    const xVals = [1, 2, 3, 4, 5];
+    const yVals = xVals.map(x => sc.a * x + sc.b);
+    const targetY = sc.a * targetX + sc.b;
+    const revY = sc.a * revX + sc.b;
+
+    const tbl = buildTableHTML({ xLabel: sc.xLabel, yLabel: sc.yLabel, xVals, yVals, narrow: true });
+
+    return {
+      domain: 'C',
+      type: 'c_nonprop_pattern',
+      prompt: sc.desc,
+      render(isAns) {
+        return `${sc.svg ? `<div class="ws-svg-box">${sc.svg}</div>` : ''}
+          ${tbl}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">上の段が1ふえるごとに、下の段はいくつずつふえていますか。　<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">${sc.a}</span>` : ''}</span> ずつ</span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">このきまりのまま続けたとき、${targetX}${sc.xUnit}ではいくつになりますか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${targetY}${sc.yUnit}</span>` : ''}</span></span></div>
+            ${diff === 'applied' ? `<div class="q-sub-item"><span class="q-sub-label">③</span><span class="q-sub-body">下の段が ${revY}${sc.yUnit} になるのは、何${sc.xUnit}ですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${revX}${sc.xUnit}</span>` : ''}</span></span></div>` : ''}
+          </div>`;
+      }
+    };
+  }
+
+  // --- 数と計算: 言葉の式と□・△の式 ---
+  function genAFormula(diff) {
+    if (diff === 'basic') {
+      const list = [
+        () => { const p = pick([20, 30, 40, 50, 60, 70, 80, 90, 120, 150, 180]); return { prompt: `1本${p}円のえんぴつを □本 買ったときの代金は △円 です。`, word: `1本のねだん × 本数 ＝ 代金`, formula: `${p} × □ ＝ △` }; },
+        () => { const v = randInt(1, 12); return { prompt: `1分間に${v}Lずつ水を入れるときの、時間を □分、たまる水の量を △L とします。`, word: `1分間に入る量 × 時間 ＝ たまる水の量`, formula: `${v} × □ ＝ △` }; },
+        () => { const m = pick([5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60]); return { prompt: `1mの重さが${m}gの針金の長さを □m、全体の重さを △g とします。`, word: `1mの重さ × 長さ ＝ 重さ`, formula: `${m} × □ ＝ △` }; },
+        () => { const n = pick([2, 3, 4, 5, 6, 8, 10, 12]); return { prompt: `1箱に${n}こ入ったたまごを □箱 買ったときの全体の個数は △こ です。`, word: `1箱の個数 × 箱の数 ＝ 全体の個数`, formula: `${n} × □ ＝ △` }; },
+        () => { const t = pick([1, 2, 3, 4, 5, 6]); return { prompt: `1まいのあつさが${t}mmのいたを □まい 重ねたときの全体のあつさは △mm です。`, word: `1まいのあつさ × まい数 ＝ 全体のあつさ`, formula: `${t} × □ ＝ △` }; },
+        () => { const s = pick([3, 4, 5, 6]); return { prompt: `1辺の長さが □cm の${s === 3 ? '正三角形' : s === 4 ? '正方形' : s === 5 ? '正五角形' : '正六角形'}のまわりの長さは △cm です。`, word: `辺の数 × 1辺の長さ ＝ まわりの長さ`, formula: `${s} × □ ＝ △` }; }
+      ];
+      const sc = pick(list)();
+      return {
+        domain: 'A',
+        type: 'a_formula',
+        prompt: `${sc.prompt} 言葉の式と □・△ を使った式に表しましょう。`,
+        render(isAns) {
+          return `<div class="q-sub-list">
+              <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">言葉の式：　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">${sc.word}</span>` : ''}</span></span></div>
+              <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">□と△の式：　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">${sc.formula}</span>` : ''}</span></span></div>
+            </div>`;
+        }
+      };
+    }
+
+    if (diff === 'standard') {
+      const list = [
+        () => { const a = pick([20, 30, 40, 50, 60, 70, 80, 90, 120]), b = pick([30, 50, 80, 100, 120, 150, 200]); return { prompt: `${b}円の箱に、1こ${a}円のケーキを □こ 入れたときの代金は △円 です。`, word: `1このねだん × 個数 ＋ 箱の代金 ＝ 代金`, formula: `${a} × □ ＋ ${b} ＝ △` }; },
+        () => { const a = randInt(1, 9), b = randInt(1, 15); return { prompt: `はじめに${b}L入っている水そうに、1分間に${a}Lずつ水を □分間 入れたときの全体の量は △L です。`, word: `1分間に入る量 × 時間 ＋ はじめの量 ＝ 全体の量`, formula: `${a} × □ ＋ ${b} ＝ △` }; },
+        () => { const a = randInt(2, 9), b = randInt(1, 8); return { prompt: `長さ${a}cmのぼうを □本 並べ、最後に${b}cmのぼうを1本つけた全体の長さは △cm です。`, word: `1本の長さ × 本数 ＋ 最後の長さ ＝ 全体の長さ`, formula: `${a} × □ ＋ ${b} ＝ △` }; },
+        () => { const a = randInt(2, 12), b = randInt(3, 20); return { prompt: `はじめに${b}ページ読んだ本を、毎日${a}ページずつ □日間 読んだときの合計は △ページ です。`, word: `1日のページ × 日数 ＋ はじめのページ ＝ 合計`, formula: `${a} × □ ＋ ${b} ＝ △` }; },
+        () => { const a = randInt(2, 10), b = randInt(1, 15); return { prompt: `高さ${b}cmの台の上に、1こ${a}cmの箱を □こ 積んだ全体の高さは △cm です。`, word: `1この高さ × 個数 ＋ 台の高さ ＝ 全体の高さ`, formula: `${a} × □ ＋ ${b} ＝ △` }; }
+      ];
+      const sc = pick(list)();
+      return {
+        domain: 'A',
+        type: 'a_formula',
+        prompt: `${sc.prompt} 言葉の式と □・△ の式に表しましょう。`,
+        render(isAns) {
+          return `<div class="q-sub-list">
+              <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">言葉の式：　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">${sc.word}</span>` : ''}</span></span></div>
+              <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">□と△の式：　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">${sc.formula}</span>` : ''}</span></span></div>
+            </div>`;
+        }
+      };
+    }
+
+    // Applied: Tape overlap formula OR remaining amount formula + substitution
+    if (Math.random() < 0.6) {
+      const w = pick([5, 6, 7, 8, 9, 10, 12, 15, 18, 20]);
+      const g = randInt(1, Math.min(4, Math.floor((w - 1) / 2)));
+      const xVal = randInt(4, 15);
+      const yVal = (w - g) * xVal + g;
+      const formula = `${w - g} × □ ＋ ${g} ＝ △`;
+
+      return {
+        domain: 'A',
+        type: 'a_formula',
+        prompt: `長さ${w}cmのテープを、のりしろが${g}cmになるように □まい つなげたときの全体の長さを △cm とします。`,
+        render(isAns) {
+          return `<div class="ws-svg-box">${svgTapeOverlap(w, g, 3)}</div>
+            <div class="q-sub-list">
+              <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">□と△の関係を式に表しましょう。　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">${formula}</span>` : ''}</span></span></div>
+              <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">□ ＝ ${xVal} のとき、△ はいくつですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${yVal}cm</span>` : ''}</span></span></div>
+            </div>`;
+        }
+      };
+    }
+
+    const subMode = pick(['tape_cut', 'money_rem', 'book_rem']);
+    let subSc;
+    if (subMode === 'tape_cut') {
+      const a = randInt(2, 9);
+      const total = a * randInt(8, 16) + randInt(1, a - 1);
+      const xVal = randInt(2, Math.min(10, Math.floor((total - 1) / a)));
+      subSc = {
+        prompt: `長さ${total}cmのリボンから、1回に${a}cmずつ □回 切り取ったときの残りの長さを △cm とします。`,
+        formula: `${total} − ${a} × □ ＝ △`,
+        xVal, yVal: total - a * xVal, unit: 'cm'
+      };
+    } else if (subMode === 'money_rem') {
+      const a = pick([40, 50, 60, 70, 80, 90, 120]);
+      const total = pick([500, 800, 1000, 1200, 1500]);
+      const maxX = Math.floor((total - 1) / a);
+      const xVal = randInt(2, Math.min(8, maxX));
+      subSc = {
+        prompt: `${total}円持っていて、1本${a}円のジュースを □本 買ったときの残りのお金を △円 とします。`,
+        formula: `${total} − ${a} × □ ＝ △`,
+        xVal, yVal: total - a * xVal, unit: '円'
+      };
+    } else {
+      const a = randInt(4, 15);
+      const total = a * randInt(8, 15) + randInt(2, 12);
+      const xVal = randInt(3, 7);
+      subSc = {
+        prompt: `全部で${total}ページの本を、毎日${a}ページずつ □日間 読んだときの残りのページを △ページ とします。`,
+        formula: `${total} − ${a} × □ ＝ △`,
+        xVal, yVal: total - a * xVal, unit: 'ページ'
+      };
+    }
+
+    return {
+      domain: 'A',
+      type: 'a_formula',
+      prompt: subSc.prompt,
+      render(isAns) {
+        return `<div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">□と△の関係を式に表しましょう。　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">${subSc.formula}</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">□ ＝ ${subSc.xVal} のとき、△ はいくつですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${subSc.yVal}${subSc.unit}</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- 数と計算: 代入計算と逆算 ---
+  function genASubst(diff) {
+    let exprText, fn, valsX, revX, revY;
+
+    if (diff === 'basic') {
+      const a = pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15]);
+      exprText = `${a} × □ ＝ △`;
+      fn = x => a * x;
+      valsX = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15]).slice(0, 3).sort((p, q) => p - q);
+    } else if (diff === 'standard') {
+      const isSub = Math.random() < 0.35;
+      const a = randInt(2, 12);
+      const b = randInt(1, isSub ? Math.min(9, a * 2 - 1) : 15);
+      if (isSub) {
+        exprText = `${a} × □ − ${b} ＝ △`;
+        fn = x => a * x - b;
+        valsX = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15]).slice(0, 2).sort((p, q) => p - q);
+        const revPool = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16].filter(v => !valsX.includes(v));
+        revX = pick(revPool);
+      } else {
+        exprText = `${a} × □ ＋ ${b} ＝ △`;
+        fn = x => a * x + b;
+        valsX = shuffle([1, 2, 3, 4, 5, 6, 8, 10, 12, 15]).slice(0, 2).sort((p, q) => p - q);
+        const revPool = [4, 5, 6, 7, 8, 9, 11, 13, 14, 16].filter(v => !valsX.includes(v));
+        revX = pick(revPool);
+      }
+      revY = fn(revX);
+    } else {
+      const isSub = Math.random() < 0.35;
+      const a = pick([0.5, 1.2, 1.5, 2.4, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 12]);
+      const b = isSub ? randInt(1, Math.max(1, Math.floor(a * 3 - 1))) : pick([1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20]);
+      if (isSub) {
+        exprText = `${a} × □ − ${b} ＝ △`;
+        fn = x => Math.round((a * x - b) * 100) / 100;
+      } else {
+        exprText = `${a} × □ ＋ ${b} ＝ △`;
+        fn = x => Math.round((a * x + b) * 100) / 100;
+      }
+      const xPool = [3, 4, 5, 6, 8, 10, 12, 14, 15, 16, 20];
+      valsX = shuffle(xPool).slice(0, 2).sort((p, q) => p - q);
+      revX = pick(xPool.concat([7, 9, 11, 13, 18]).filter(v => !valsX.includes(v)));
+      revY = fn(revX);
+    }
+
+    return {
+      domain: 'A',
+      type: 'a_subst',
+      prompt: `次の式 <strong>${exprText}</strong> で、それぞれの数を求めましょう。`,
+      render(isAns) {
+        let rows = valsX.map((x, idx) =>
+          `<div class="q-sub-item"><span class="q-sub-label">${'①②③'[idx]}</span><span class="q-sub-body">□ ＝ ${x} のとき、△ ＝　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${fmtNum(fn(x))}</span>` : ''}</span></span></div>`
+        ).join('');
+        if (revY !== undefined) {
+          const mark = '①②③'[valsX.length];
+          rows += `<div class="q-sub-item"><span class="q-sub-label">${mark}</span><span class="q-sub-body">△ ＝ ${fmtNum(revY)} のとき、□ ＝　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${revX}</span>` : ''}</span></span></div>`;
+        }
+        return `<div class="q-sub-list">${rows}</div>`;
+      }
+    };
+  }
+
+  // --- 数と計算: 多面的な立式（図形配列と2つの考え方） ---
+  function genAMultiExpr(diff) {
+    const sides = diff === 'basic'
+      ? pick([3, 4])
+      : diff === 'standard'
+      ? pick([3, 4, 5])
+      : pick([4, 5]);
+    const name = sides === 3 ? '正三角形' : sides === 4 ? '正方形' : '正五角形';
+    const sampleN = sides === 5 ? 3 : pick([3, 4]);
+    const targetN = diff === 'basic'
+      ? pick([5, 6, 7, 8, 9, 10])
+      : diff === 'standard'
+      ? pick([8, 10, 12, 14, 15, 16, 18])
+      : pick([12, 15, 18, 20, 24, 25, 30]);
+    const inc = sides - 1;
+    const targetVal = inc * targetN + 1;
+
+    let idea1, idea2;
+    if (sides === 4) {
+      const variant = pick([0, 1, 2]);
+      const optFirst = {
+        title: '左の1本＋「コ」の形の3本ずつ',
+        svg: svgPolySticks(4, [sampleN], { highlightMode: 'first_plus_rest', single: true }),
+        formula: '1 ＋ 3 × □ ＝ △'
+      };
+      const optPoly = {
+        title: '最初の4本＋増える3本ずつ',
+        svg: svgPolySticks(4, [sampleN], { highlightMode: 'first_poly_plus_rest', single: true }),
+        formula: '4 ＋ 3 × (□ − 1) ＝ △'
+      };
+      const optTBV = {
+        title: '上と下の横のぼう＋たてのぼう',
+        svg: svgPolySticks(4, [sampleN], { highlightMode: 'top_bottom_vert', single: true }),
+        formula: '2 × □ ＋ (□ ＋ 1) ＝ △'
+      };
+      const pair = variant === 0 ? [optFirst, optTBV] : variant === 1 ? [optFirst, optPoly] : [optPoly, optTBV];
+      idea1 = { ...pair[0], title: `ア：${pair[0].title}` };
+      idea2 = { ...pair[1], title: `イ：${pair[1].title}` };
+    } else if (sides === 3) {
+      idea1 = {
+        title: 'ア：左の1本＋2本ずつのまとまり',
+        svg: svgPolySticks(3, [sampleN], { highlightMode: 'first_plus_rest', single: true }),
+        formula: '1 ＋ 2 × □ ＝ △'
+      };
+      idea2 = {
+        title: 'イ：最初の3本＋増える2本ずつ',
+        svg: svgPolySticks(3, [sampleN], { highlightMode: 'first_poly_plus_rest', single: true }),
+        formula: '3 ＋ 2 × (□ − 1) ＝ △'
+      };
+    } else {
+      idea1 = {
+        title: 'ア：左の1本＋4本ずつのまとまり',
+        svg: svgPolySticks(5, [sampleN], { highlightMode: 'first_plus_rest', single: true }),
+        formula: '1 ＋ 4 × □ ＝ △'
+      };
+      idea2 = {
+        title: 'イ：最初の5本＋増える4本ずつ',
+        svg: svgPolySticks(5, [sampleN], { highlightMode: 'first_poly_plus_rest', single: true }),
+        formula: '5 ＋ 4 × (□ − 1) ＝ △'
+      };
+    }
+
+    return {
+      domain: 'A',
+      type: 'a_multi_expr',
+      prompt: `同じ長さのぼうで${name}を □こ 並べたときのぼうの本数を △本 とします。アとイの図の考え方にあわせて、それぞれ式に表しましょう。`,
+      render(isAns) {
+        return `<div class="ws-multi-grid">
+            <div class="ws-multi-card">
+              <div class="ws-multi-title">${idea1.title}</div>
+              <div class="ws-svg-box">${idea1.svg}</div>
+              <div style="font-size:0.9em;">式：<span class="ans-line">${isAns ? `<span class="ans-fill-text">${idea1.formula}</span>` : ''}</span></div>
+            </div>
+            <div class="ws-multi-card">
+              <div class="ws-multi-title">${idea2.title}</div>
+              <div class="ws-svg-box">${idea2.svg}</div>
+              <div style="font-size:0.9em;">式：<span class="ans-line">${isAns ? `<span class="ans-fill-text">${idea2.formula}</span>` : ''}</span></div>
+            </div>
+          </div>
+          <div class="q-sub-list" style="margin-top:0.6mm;">
+            <div class="q-sub-item"><span class="q-sub-label">③</span><span class="q-sub-body">どちらの式を使っても、□ ＝ ${targetN} のとき、ぼうは何本になりますか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${targetVal}本</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- 図形: 底面積固定の直方体 ---
+  function genBPrism(diff) {
+    const baseW = randInt(2, 9);
+    const baseD = randInt(1, 7);
+    const ba = baseW * baseD;
+    const hList = diff === 'basic'
+      ? pick([[1, 2, 3], [2, 3, 4]])
+      : pick([[1, 2, 3], [1, 2, 4], [1, 3, 5], [2, 3, 4], [2, 4, 6]]);
+    const maxH = hList[hList.length - 1];
+    const targetH = diff === 'basic'
+      ? maxH + randInt(2, 5)
+      : diff === 'standard'
+      ? maxH + randInt(3, 9)
+      : maxH + randInt(6, 16);
+    const hs = [...hList, targetH];
+    const vs = hs.map(h => ba * h);
+
+    const tblBlank = buildTableHTML({
+      xLabel: '高さ □ (cm)', yLabel: '体積 △ (cm³)',
+      xVals: hs, yVals: vs,
+      blanks: new Set(['y1', 'y2', 'y3']),
+      isAnswer: false, narrow: true
+    });
+    const tblAns = buildTableHTML({
+      xLabel: '高さ □ (cm)', yLabel: '体積 △ (cm³)',
+      xVals: hs, yVals: vs,
+      blanks: new Set(['y1', 'y2', 'y3']),
+      isAnswer: true, narrow: true
+    });
+
+    return {
+      domain: 'B',
+      type: 'b_prism',
+      prompt: `下の図のように、たて${baseD}cm・横${baseW}cmの底面積（${ba}cm²）を変えずに、高さだけを伸ばして${r('直方体', 'ちょくほうたい')}を作ります。`,
+      render(isAns) {
+        return `<div class="ws-svg-box fig-large">${svgPrisms(baseW, baseD, hList)}</div>
+          ${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">高さ(□)と${r('体積', 'たいせき')}(△)の関係を式に表しましょう。　<span class="ans-line">${isAns ? `<span class="ans-fill-text">${ba} × □ ＝ △</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">高さが${targetH}cmのとき、体積は何cm³ですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${vs[3]}cm³</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- 図形: 円（直径と円周） ---
+  function genBCircle(diff) {
+    const baseD = randInt(1, 5);
+    const ds = [baseD, baseD * 2, baseD * 3];
+    const mult = diff === 'basic'
+      ? pick([4, 5, 6])
+      : diff === 'standard'
+      ? pick([4, 5, 6, 7, 8, 9, 10])
+      : pick([5, 6, 7, 8, 9, 10, 12]);
+    const targetD = baseD * mult;
+    const xVals = [...ds, targetD];
+    const yVals = xVals.map(d => Math.round(d * 3.14 * 100) / 100);
+
+    const tblBlank = buildTableHTML({
+      xLabel: '直径 (cm)', yLabel: '円周 (cm)',
+      xVals, yVals,
+      blanks: new Set(['y1', 'y2', 'y3']),
+      isAnswer: false, narrow: true
+    });
+    const tblAns = buildTableHTML({
+      xLabel: '直径 (cm)', yLabel: '円周 (cm)',
+      xVals, yVals,
+      blanks: new Set(['y1', 'y2', 'y3']),
+      isAnswer: true, narrow: true
+    });
+
+    return {
+      domain: 'B',
+      type: 'b_circle',
+      prompt: `下の図のように、${r('直径', 'ちょっけい')}を ${ds[0]}cm, ${ds[1]}cm, ${ds[2]}cm…と、2倍・3倍に大きくしたときの${r('円周', 'えんしゅう')}を調べましょう。（円周率は 3.14）`,
+      render(isAns) {
+        return `<div class="ws-svg-box fig-large">${svgCircles(ds)}</div>
+          ${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">直径が2倍、3倍になると、円周は何倍になりますか。　<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">2</span>` : ''}</span> 倍、<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">3</span>` : ''}</span> 倍</span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">直径が ${targetD}cm の円の円周は何cmですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${fmtNum(yVals[3])}cm</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- 図形: 正三角形・正方形・正五角形のぼう ---
+  function genBPoly(sides, diff) {
+    const meta = sides === 3
+      ? { name: '正三角形', ruby: 'せいさんかっけい', inc: 2 }
+      : sides === 4
+      ? { name: '正方形', ruby: 'せいほうけい', inc: 3 }
+      : { name: '正五角形', ruby: 'せいごかっけい', inc: 4 };
+
+    const counts = sides === 5 ? [1, 2, 3] : [1, 2, 3, 4];
+    const targetN = diff === 'basic'
+      ? pick([5, 6, 7, 8, 9, 10])
+      : diff === 'standard'
+      ? pick([8, 10, 11, 12, 14, 15, 16, 18])
+      : pick([12, 15, 18, 20, 22, 25, 30]);
+    const targetS = meta.inc * targetN + 1;
+    const revN = pick([6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 24]);
+    const revS = meta.inc * revN + 1;
+    const formula = `${meta.inc} × □ ＋ 1 ＝ △`;
+    const blankSet = new Set(shuffle(['y1', 'y2', 'y3', 'y4']).slice(0, 3));
+
+    const tblBlank = buildTableHTML({
+      xLabel: `${meta.name}の数 (□)`, yLabel: `ぼうの本数 (△)`,
+      xVals: [1, 2, 3, 4, 5], yVals: [1, 2, 3, 4, 5].map(n => meta.inc * n + 1),
+      blanks: blankSet,
+      isAnswer: false, narrow: true
+    });
+    const tblAns = buildTableHTML({
+      xLabel: `${meta.name}の数 (□)`, yLabel: `ぼうの本数 (△)`,
+      xVals: [1, 2, 3, 4, 5], yVals: [1, 2, 3, 4, 5].map(n => meta.inc * n + 1),
+      blanks: blankSet,
+      isAnswer: true, narrow: true
+    });
+
+    return {
+      domain: 'B',
+      type: `b_poly_${sides}`,
+      prompt: `同じ長さのぼうで、${r(meta.name, meta.ruby)}を下の図のように横に並べていきます。`,
+      render(isAns) {
+        return `<div class="ws-svg-box fig-large">${svgPolySticks(sides, counts, { highlightMode: 'none' })}</div>
+          ${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">${meta.name}が1こふえるごとに、ぼうは何本ずつふえますか。　<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">${meta.inc}</span>` : ''}</span> 本ずつ</span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">${meta.name}を ${targetN}こ 並べるとき、ぼうは何本いりますか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${targetS}本</span>` : ''}</span></span></div>
+            ${diff === 'applied'
+              ? `<div class="q-sub-item"><span class="q-sub-label">③</span><span class="q-sub-body">ぼうが ${revS}本 あるとき、${meta.name}は何こ作れますか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${revN}こ</span>` : ''}</span></span></div>`
+              : `<div class="q-sub-item"><span class="q-sub-label">③</span><span class="q-sub-body">□と△の関係を式に表しましょう。　<span class="ans-line">${isAns ? `<span class="ans-fill-text">${formula}</span>` : ''}</span></span></div>`
+            }
+          </div>`;
+      }
+    };
+  }
+
+  // --- 図形: 階段ブロック ---
+  function genBStairs(diff) {
+    const stepsList = [1, 2, 3, 4];
+    const variant = Math.random() < 0.5 ? 'perimeter' : 'blocks';
+
+    if (variant === 'perimeter') {
+      const sideCm = diff === 'basic' ? pick([1, 2]) : pick([1, 2, 3, 4]);
+      const unitP = sideCm * 4;
+      const targetS = diff === 'basic'
+        ? pick([5, 6, 7, 8, 9, 10])
+        : diff === 'standard'
+        ? pick([8, 10, 12, 14, 15, 18, 20])
+        : pick([12, 15, 18, 20, 25, 30]);
+      const targetP = targetS * unitP;
+      const tblBlank = buildTableHTML({
+        xLabel: '段の数 □ (だん)', yLabel: 'まわりの長さ △ (cm)',
+        xVals: [1, 2, 3, 4, 5], yVals: [1, 2, 3, 4, 5].map(n => n * unitP),
+        blanks: new Set(['y2', 'y3', 'y4']),
+        isAnswer: false, narrow: true
+      });
+      const tblAns = buildTableHTML({
+        xLabel: '段の数 □ (だん)', yLabel: 'まわりの長さ △ (cm)',
+        xVals: [1, 2, 3, 4, 5], yVals: [1, 2, 3, 4, 5].map(n => n * unitP),
+        blanks: new Set(['y2', 'y3', 'y4']),
+        isAnswer: true, narrow: true
+      });
+      return {
+        domain: 'B',
+        type: 'b_stairs',
+        prompt: `1辺が${sideCm}cmの正方形のブロックを、下の図のように${r('階段', 'かいだん')}じょうに並べます。段の数と<strong>まわりの長さ</strong>の関係を調べましょう。`,
+        render(isAns) {
+          return `<div class="ws-svg-box fig-large">${svgStairs(stepsList, 'perimeter')}</div>
+            ${isAns ? tblAns : tblBlank}
+            <div class="q-sub-list">
+              <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">段の数(□)とまわりの長さ(△)は${r('比例', 'ひれい')}しますか。　<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">する</span>` : 'する・しない'}</span></span></div>
+              ${diff === 'applied' && Math.random() < 0.5
+                ? `<div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">まわりの長さが ${targetP}cm になるのは何だんですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${targetS}だん</span>` : ''}</span></span></div>`
+                : `<div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">${targetS}だん のときのまわりの長さは何cmですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${targetP}cm</span>` : ''}</span></span></div>`
+              }
+            </div>`;
+        }
+      };
+    }
+
+    const targetS = diff === 'basic'
+      ? pick([5, 6, 7, 8])
+      : diff === 'standard'
+      ? pick([7, 8, 9, 10, 11])
+      : pick([9, 10, 11, 12, 15]);
+    const targetB = (targetS * (targetS + 1)) / 2;
+    const tblBlank = buildTableHTML({
+      xLabel: '段の数 (だん)', yLabel: 'ブロックの数 (こ)',
+      xVals: [1, 2, 3, 4, 5], yVals: [1, 3, 6, 10, 15],
+      blanks: new Set(['y3', 'y4']),
+      isAnswer: false, narrow: true
+    });
+    const tblAns = buildTableHTML({
+      xLabel: '段の数 (だん)', yLabel: 'ブロックの数 (こ)',
+      xVals: [1, 2, 3, 4, 5], yVals: [1, 3, 6, 10, 15],
+      blanks: new Set(['y3', 'y4']),
+      isAnswer: true, narrow: true
+    });
+    return {
+      domain: 'B',
+      type: 'b_stairs',
+      prompt: `下の図のように正方形のブロックを${r('階段', 'かいだん')}じょうに並べます。段の数と<strong>ブロック全体の数</strong>の変わり方を調べましょう。`,
+      render(isAns) {
+        return `<div class="ws-svg-box fig-large">${svgStairs(stepsList, 'blocks')}</div>
+          ${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">ブロックのふえ方にはどんなきまりがありますか。　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">2, 3, 4, 5…と1ずつ増える</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">${targetS}だん のとき、ブロックは全部で何こになりますか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${targetB}こ</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // Helper: pick blank keys ensuring ALWAYS at least 1 blank in top row AND 1 blank in bottom row
+  function chooseBlankKeys(colCount, diff, blanksOpt, requireAdjacent = false) {
+    let n = blanksOpt === 'auto'
+      ? (diff === 'basic' ? 2 : diff === 'standard' ? 3 : 4)
+      : Number(blanksOpt);
+    // Keep at least 2 complete columns and ensure at least 1 blank per row
+    n = Math.max(2, Math.min(n, colCount - 2));
+
+    const poolCols = [];
+    for (let i = 1; i < colCount; i++) poolCols.push(i);
+
+    let selectedCols = null;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const cand = shuffle(poolCols).slice(0, n);
+      if (!requireAdjacent) {
+        selectedCols = cand;
+        break;
+      }
+      const blankSet = new Set(cand);
+      let hasAdj = false;
+      for (let i = 0; i < colCount - 1; i++) {
+        if (!blankSet.has(i) && !blankSet.has(i + 1)) {
+          hasAdj = true;
+          break;
+        }
+      }
+      if (hasAdj) {
+        selectedCols = cand;
+        break;
+      }
+    }
+    if (!selectedCols) {
+      // Fallback: keep column 0 and column 1 completely visible
+      selectedCols = shuffle(poolCols.slice(1)).slice(0, n);
+    }
+
+    const topCount = n === 2
+      ? 1
+      : n === 3
+      ? pick([1, 2])
+      : pick([1, 2, 2, 3]);
+
+    const shuffledSel = shuffle(selectedCols);
+    const chosen = new Set();
+    shuffledSel.forEach((col, idx) => {
+      if (idx < topCount) {
+        chosen.add(`x${col}`);
+      } else {
+        chosen.add(`y${col}`);
+      }
+    });
+    return chosen;
+  }
+
+  // --- データの活用: 比例の対応表 ---
+  function genDTableProp(diff, blanksOpt) {
+    const scenarios = [
+      { xLabel: '長さ (m)', yLabel: '重さ (g)', xUnit: 'm', yUnit: 'g', ks: [6, 8, 10, 12, 15, 20, 25, 30, 40], decKs: [2.5, 7.5, 12.5, 15] },
+      { xLabel: '時間 (分)', yLabel: '水の量 (L)', xUnit: '分', yUnit: 'L', ks: [2, 3, 4, 5, 6, 7, 8, 9, 12], decKs: [0.5, 1.5, 2.5, 3.5] },
+      { xLabel: '本数 (本)', yLabel: '代金 (円)', xUnit: '本', yUnit: '円', ks: [20, 30, 40, 50, 60, 70, 80, 90, 120], decKs: [45, 55, 65, 75, 110] },
+      { xLabel: '時間 (分)', yLabel: '道のり (m)', xUnit: '分', yUnit: 'm', ks: [30, 40, 50, 60, 65, 70, 75, 80, 90], decKs: [45, 55, 65, 75] },
+      { xLabel: '枚数 (まい)', yLabel: '紙のあつさ (mm)', xUnit: 'まい', yUnit: 'mm', ks: [1, 2, 3, 4, 5], decKs: [0.5, 1.5, 2.5] },
+      { xLabel: '箱の数 (箱)', yLabel: 'たまごの数 (こ)', xUnit: '箱', yUnit: 'こ', ks: [4, 6, 8, 10, 12, 15], decKs: [6, 8, 10, 12] },
+      { xLabel: '1辺の長さ (cm)', yLabel: 'まわりの長さ (cm)', xUnit: 'cm', yUnit: 'cm', ks: [3, 4, 5, 6], decKs: [3, 4, 5, 6] }
+    ];
+    const sc = pick(scenarios);
+    const k = diff === 'applied' && Math.random() < 0.45 ? pick(sc.decKs) : pick(sc.ks);
+    const xVals = pick([
+      [1, 2, 3, 4, 5, 6],
+      [1, 2, 3, 4, 5, 6],
+      [1, 2, 3, 4, 6, 8],
+      [2, 3, 4, 5, 6, 8]
+    ]);
+    const yVals = xVals.map(x => Math.round(k * x * 100) / 100);
+    const blanks = chooseBlankKeys(xVals.length, diff, blanksOpt, false);
+    const bigCandidates = (diff === 'basic'
+      ? [7, 8, 9, 10, 11, 12]
+      : diff === 'standard'
+      ? [7, 8, 9, 10, 12, 14, 15, 16, 18]
+      : [9, 10, 12, 14, 15, 16, 18, 20, 24, 25]
+    ).filter(v => !xVals.includes(v));
+    const bigX = pick(bigCandidates);
+    const bigY = Math.round(k * bigX * 100) / 100;
+
+    const tblBlank = buildTableHTML({ xLabel: sc.xLabel, yLabel: sc.yLabel, xVals, yVals, blanks, isAnswer: false });
+    const tblAns = buildTableHTML({ xLabel: sc.xLabel, yLabel: sc.yLabel, xVals, yVals, blanks, isAnswer: true });
+
+    return {
+      domain: 'D',
+      type: 'd_table_prop',
+      prompt: `次の表は、${r('比例', 'ひれい')}する2つの量の関係をまとめたものです。表の空らんをうめて、横と縦のきまりを読み取りましょう。`,
+      render(isAns) {
+        return `${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">【縦に見る】どの組でも「下の段 ÷ 上の段」はいくつですか。　<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">${fmtNum(k)}</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">【横に見る】上の段が2倍、3倍になると、下の段はどうなりますか。　<span class="ans-line wide">${isAns ? `<span class="ans-fill-text">2倍、3倍になる</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">③</span><span class="q-sub-body">上の段が ${bigX}${sc.xUnit} のとき、下の段はいくつですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${fmtNum(bigY)}${sc.yUnit}</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // --- データの活用: 変わり方の対応表 ---
+  function genDTablePattern(diff, blanksOpt) {
+    const contexts = [
+      { prompt: 'はじめから少し水が入っている水そうに、一定の割合で水を入れます。', xLabel: '時間 (分)', yLabel: '水の量 (L)', xUnit: '分', yUnit: 'L', steps: [1, 2, 3, 4, 5, 6, 7], inits: [1, 2, 3, 4, 5, 6, 8, 10], allowZero: true },
+      { prompt: 'かごに同じ重さのおもりを1こずつ入れて、全体の重さをはかります。', xLabel: 'おもりの数 (こ)', yLabel: '全体の重さ (g)', xUnit: 'こ', yUnit: 'g', steps: [10, 15, 20, 25, 30, 40, 50, 60], inits: [30, 50, 80, 100, 120, 150, 200], allowZero: true },
+      { prompt: 'ならべる数と全体の数を調べました。', xLabel: 'ならべる数 (こ)', yLabel: '全体の数 (こ)', xUnit: 'こ', yUnit: 'こ', steps: [2, 3, 4, 5, 6], inits: [1, 2, 3, 4, 5], allowZero: false },
+      { prompt: '貯金箱に、はじめに入っているお金へ毎日同じ金額ずつ入れていきます。', xLabel: '日数 (日)', yLabel: '合計のお金 (円)', xUnit: '日', yUnit: '円', steps: [10, 20, 30, 50, 80, 100], inits: [50, 100, 150, 200, 300], allowZero: true },
+      { prompt: '低い台の上に、同じ高さの箱を1こずつ積み上げていきます。', xLabel: '箱の数 (こ)', yLabel: '全体の高さ (cm)', xUnit: 'こ', yUnit: 'cm', steps: [2, 3, 4, 5, 6, 8], inits: [2, 3, 4, 5, 8, 10, 12], allowZero: true },
+      { prompt: '同じ長さのテープを、同じのりしろでつなげて全体の長さを調べました。', xLabel: 'テープの数 (まい)', yLabel: '全体の長さ (cm)', xUnit: 'まい', yUnit: 'cm', steps: [3, 4, 5, 6, 7, 8, 9, 10], inits: [1, 2, 3], allowZero: false }
+    ];
+    const ctx = pick(contexts);
+    const step = pick(ctx.steps);
+    const init = pick(ctx.inits);
+    const xStart = (ctx.allowZero && diff !== 'basic' && Math.random() < 0.45) ? 0 : 1;
+    const xVals = [0, 1, 2, 3, 4, 5].map(i => xStart + i);
+    const yVals = xVals.map(x => step * x + init);
+    const blanks = chooseBlankKeys(xVals.length, diff, blanksOpt, true);
+    const bigX = diff === 'basic'
+      ? pick([7, 8, 9, 10, 12])
+      : diff === 'standard'
+      ? pick([8, 10, 12, 14, 15, 16, 18])
+      : pick([10, 12, 15, 18, 20, 22, 25]);
+    const bigY = step * bigX + init;
+
+    const tblBlank = buildTableHTML({ xLabel: ctx.xLabel, yLabel: ctx.yLabel, xVals, yVals, blanks, isAnswer: false });
+    const tblAns = buildTableHTML({ xLabel: ctx.xLabel, yLabel: ctx.yLabel, xVals, yVals, blanks, isAnswer: true });
+
+    return {
+      domain: 'D',
+      type: 'd_table_pattern',
+      prompt: `${ctx.prompt} 表の空らんをうめて、変わり方のきまりを読み取りましょう。`,
+      render(isAns) {
+        return `${isAns ? tblAns : tblBlank}
+          <div class="q-sub-list">
+            <div class="q-sub-item"><span class="q-sub-label">①</span><span class="q-sub-body">【横に見る】上の段が1ふえるごとに、下の段はいくつずつふえますか。　<span class="ans-line xs">${isAns ? `<span class="ans-fill-text">${step}</span>` : ''}</span> ずつ</span></div>
+            <div class="q-sub-item"><span class="q-sub-label">②</span><span class="q-sub-body">【縦に見る】上の段を □、下の段を △ として式に表しましょう。　<span class="ans-line">${isAns ? `<span class="ans-fill-text">${step} × □ ＋ ${init} ＝ △</span>` : ''}</span></span></div>
+            <div class="q-sub-item"><span class="q-sub-label">③</span><span class="q-sub-body">上の段が ${bigX}${ctx.xUnit} のとき、下の段はいくつですか。　<span class="ans-line sm">${isAns ? `<span class="ans-fill-text">${bigY}${ctx.yUnit}</span>` : ''}</span></span></div>
+          </div>`;
+      }
+    };
+  }
+
+  // Master generator per domain
+  function generateQuestionForDomain(domainKey, topic, cfg) {
+    const diff = cfg.diff || 'standard';
+    if (domainKey === 'C') {
+      if (topic === 'c_prop_discrim') return genCPropDiscrim(diff);
+      if (topic === 'c_nonprop_pattern') return genCNonPropPattern(diff);
+      return genCPropCalc(diff);
+    }
+    if (domainKey === 'A') {
+      if (topic === 'a_subst') return genASubst(diff);
+      if (topic === 'a_multi_expr') return genAMultiExpr(diff);
+      return genAFormula(diff);
+    }
+    if (domainKey === 'B') {
+      if (topic === 'b_circle') return genBCircle(diff);
+      if (topic === 'b_tri') return genBPoly(3, diff);
+      if (topic === 'b_sq') return genBPoly(4, diff);
+      if (topic === 'b_pent') return genBPoly(5, diff);
+      if (topic === 'b_stairs') return genBStairs(diff);
+      return genBPrism(diff);
+    }
+    if (topic === 'd_table_pattern') return genDTablePattern(diff, cfg.blanks || 'auto');
+    return genDTableProp(diff, cfg.blanks || 'auto');
+  }
+
+  function generateAllWorksheets() {
+    state.domains.B.count = Math.min(3, Math.max(0, state.domains.B.count));
+    const order = ['C', 'A', 'B', 'D'];
+    const totalPerSheet = order.reduce((acc, k) => {
+      const cfg = state.domains[k];
+      return acc + (cfg.enabled ? cfg.count : 0);
+    }, 0);
+
+    if (totalPerSheet <= 0) {
+      showToast('少なくとも1つの内容で出題数を1問以上にしてください', 'warn');
+      return false;
+    }
+
+    const totalSheets = Math.max(1, Math.min(20, Math.round(Number(state.sheetCount) || 1)));
+    state.sheetCount = totalSheets;
+    const sheets = [];
+
+    for (let s = 1; s <= totalSheets; s++) {
+      const questions = [];
+      order.forEach(k => {
+        const cfg = state.domains[k];
+        if (!cfg.enabled || cfg.count <= 0) return;
+        const pool = cfg.topics && cfg.topics.length ? cfg.topics : [''];
+        let queue = [];
+        for (let i = 0; i < cfg.count; i++) {
+          if (queue.length === 0) queue = shuffle(pool);
+          const topic = queue.shift();
+          questions.push(generateQuestionForDomain(k, topic, cfg));
+        }
+      });
+
+      const n = questions.length;
+      const basePts = Math.floor(100 / n);
+      const remPts = 100 - basePts * n;
+      questions.forEach((q, idx) => {
+        q.points = basePts + (idx >= n - remPts ? 1 : 0);
+      });
+
+      sheets.push({
+        sheetNo: s,
+        totalSheets,
+        questions
+      });
+    }
+
+    state.worksheets = sheets;
+    state.currentPageIndex = 0;
+    return true;
+  }
+
+  /* =====================================================================
+   * SECTION 5: Settings Auto-Scaling & Worksheet Page HTML Builder
+   * ===================================================================== */
+  function updateSettingsScale() {
+    const view = document.getElementById('viewSettings');
+    const slot = document.getElementById('settingsScaleSlot');
+    const stage = document.getElementById('settingsStage');
+    if (!view || !slot || !stage) return;
+
+    const availW = view.clientWidth - 16;
+    const availH = view.clientHeight - 16;
+    if (availW <= 0 || availH <= 0) return;
+
+    const isPortrait = availW < 760 || (availW / availH) < 0.96;
+    stage.classList.toggle('mode-portrait', isPortrait);
+    stage.classList.toggle('mode-landscape', !isPortrait);
+
+    const refW = isPortrait ? 780 : 1280;
+    const refH = isPortrait ? 1030 : 672;
+    const scale = Math.max(0.25, Math.min(availW / refW, availH / refH, 1.25));
+
+    stage.style.transform = `scale(${scale.toFixed(4)})`;
+    slot.style.width = `${(refW * scale).toFixed(1)}px`;
+    slot.style.height = `${(refH * scale).toFixed(1)}px`;
+  }
+
+  function buildWorksheetPageHTML(sheet, isAnswer) {
+    const spaceCls = `space-${state.ansSpace || 'normal'}`;
+    const rubyCls = state.showRuby ? '' : ' hide-ruby';
+    const ansCls = isAnswer ? ' is-answer-sheet' : '';
+    const titleText = escapeHtml((state.title || '').trim() || '変わり方を調べよう（比例・変わり方調べ）');
+
+    const infoBarHtml = (state.showName || state.showScore) ? `
+      <div class="ws-info-bar">
+        ${state.showName ? `
+          <div class="ws-name-box">
+            <span class="ws-date-slot">月　　日（　）</span>
+            <span class="ws-grade-slot">　　年　　組　　番</span>
+            <span class="ws-name-slot">なまえ</span>
+          </div>
+        ` : '<div style="flex:1;"></div>'}
+        ${state.showScore ? `
+          <div class="ws-score-box">
+            <span class="ws-score-label">とくてん</span>
+            <span class="ws-score-val"> / 100</span>
+          </div>
+        ` : ''}
+      </div>
+    ` : '';
+
+    const questionsHtml = sheet.questions.map((q, idx) => {
+      const domLabel = DOMAIN_META[q.domain] ? DOMAIN_META[q.domain].label : '';
+      const metaParts = [];
+      if (state.showBadge && domLabel) {
+        metaParts.push(`<span class="q-dom-badge">${escapeHtml(domLabel)}</span>`);
+      }
+      if (state.showPoints) {
+        metaParts.push(`<span class="q-points">[${q.points}点]</span>`);
+      }
+      const metaHtml = metaParts.length ? `<span class="q-meta-line">${metaParts.join('')}</span>` : '';
+
+      return `<article class="q-block" data-domain="${q.domain}">
+        <div class="q-head">
+          <span class="q-num">${idx + 1}</span>
+          <div class="q-prompt-wrap">${metaHtml}<span class="q-prompt">${q.prompt}</span></div>
+        </div>
+        <div class="q-content">${q.render(isAnswer)}</div>
+      </article>`;
+    }).join('');
+
+    const footerLeft = `小学5年 算数「変わり方を調べよう」${isAnswer ? '（解答）' : ''}`;
+    const footerRight = `${sheet.sheetNo} / ${sheet.totalSheets} 枚目`;
+
+    return `<section class="sheet-page ${spaceCls}${rubyCls}${ansCls}" data-sheet-no="${sheet.sheetNo}">
+      <header class="ws-header">
+        <div class="ws-top-meta">
+          <span class="ws-unit-tag">小学5年 算数</span>
+          <span>No. ${sheet.sheetNo} / ${sheet.totalSheets}${isAnswer ? '・解答' : ''}</span>
+        </div>
+        <div class="ws-title-row">
+          <h1 class="ws-title">${titleText}</h1>
+          ${isAnswer ? '<span class="ws-ans-stamp">解答</span>' : ''}
+        </div>
+        ${infoBarHtml}
+      </header>
+      <div class="sheet-body">
+        <div class="sheet-body-inner">
+          ${questionsHtml}
+        </div>
+      </div>
+      <footer class="ws-footer">
+        <span>${footerLeft}</span>
+        <span>${footerRight}</span>
+      </footer>
+    </section>`;
+  }
+
+  /* =====================================================================
+   * SECTION 6: Overflow Prevention & Preview Rendering
+   * ===================================================================== */
+  // Fit each A4 page's content cleanly inside 1 sheet & expand naturally when fewer questions
+  function buildFitSteps(qCount) {
+    if (qCount <= 2) {
+      return [
+        { f: 11.4, g: 6.4, ig: 3.2, sg: 2.8, lh: 1.60, tblH: 10.6, ansH: 9.8, figH: 88, svgH: 62, multiH: 52, padB: 4.0, padT: 2.2 },
+        { f: 10.8, g: 5.2, ig: 2.6, sg: 2.2, lh: 1.54, tblH: 9.4,  ansH: 8.6, figH: 76, svgH: 54, multiH: 46, padB: 3.4, padT: 1.8 },
+        { f: 10.2, g: 4.0, ig: 2.0, sg: 1.8, lh: 1.48, tblH: 8.4,  ansH: 7.6, figH: 64, svgH: 46, multiH: 40, padB: 2.8, padT: 1.2 },
+        { f: 9.4,  g: 3.0, ig: 1.6, sg: 1.4, lh: 1.42, tblH: 7.4,  ansH: 6.6, figH: 52, svgH: 38, multiH: 34, padB: 2.2, padT: 0.8 }
+      ];
+    }
+    if (qCount === 3) {
+      return [
+        { f: 10.7, g: 4.8, ig: 2.6, sg: 2.2, lh: 1.54, tblH: 9.2, ansH: 8.4, figH: 70, svgH: 50, multiH: 44, padB: 3.4, padT: 1.6 },
+        { f: 10.2, g: 3.8, ig: 2.1, sg: 1.8, lh: 1.48, tblH: 8.2, ansH: 7.5, figH: 60, svgH: 44, multiH: 39, padB: 2.9, padT: 1.2 },
+        { f: 9.6,  g: 3.0, ig: 1.7, sg: 1.5, lh: 1.44, tblH: 7.4, ansH: 6.8, figH: 50, svgH: 38, multiH: 35, padB: 2.4, padT: 0.9 },
+        { f: 9.0,  g: 2.2, ig: 1.4, sg: 1.2, lh: 1.38, tblH: 6.6, ansH: 6.0, figH: 42, svgH: 33, multiH: 31, padB: 2.0, padT: 0.6 }
+      ];
+    }
+    if (qCount === 4) {
+      return [
+        { f: 10.1, g: 3.8, ig: 2.1, sg: 1.8, lh: 1.48, tblH: 8.2, ansH: 7.6, figH: 58, svgH: 44, multiH: 39, padB: 3.0, padT: 1.1 },
+        { f: 9.7,  g: 3.0, ig: 1.7, sg: 1.5, lh: 1.44, tblH: 7.4, ansH: 6.9, figH: 50, svgH: 39, multiH: 35, padB: 2.6, padT: 0.9 },
+        { f: 9.2,  g: 2.4, ig: 1.4, sg: 1.2, lh: 1.39, tblH: 6.8, ansH: 6.2, figH: 42, svgH: 34, multiH: 31, padB: 2.1, padT: 0.6 },
+        { f: 8.6,  g: 1.9, ig: 1.2, sg: 1.0, lh: 1.35, tblH: 6.1, ansH: 5.5, figH: 36, svgH: 29, multiH: 27, padB: 1.8, padT: 0.4 }
+      ];
+    }
+    return [
+      { f: 9.4, g: 2.6, ig: 1.5, sg: 1.3, lh: 1.42, tblH: 7.2, ansH: 6.6, figH: 48, svgH: 37, multiH: 33, padB: 2.2, padT: 0.7 },
+      { f: 8.9, g: 2.1, ig: 1.3, sg: 1.1, lh: 1.36, tblH: 6.4, ansH: 5.8, figH: 40, svgH: 32, multiH: 29, padB: 1.8, padT: 0.5 },
+      { f: 8.3, g: 1.6, ig: 1.0, sg: 0.9, lh: 1.32, tblH: 5.8, ansH: 5.2, figH: 34, svgH: 28, multiH: 26, padB: 1.5, padT: 0.4 },
+      { f: 7.7, g: 1.3, ig: 0.85, sg: 0.75, lh: 1.28, tblH: 5.3, ansH: 4.7, figH: 30, svgH: 24, multiH: 23, padB: 1.2, padT: 0.3 }
+    ];
+  }
+
+  function applyFitStep(inner, st, ansMult) {
+    inner.style.setProperty('--ws-font', `${st.f}pt`);
+    inner.style.setProperty('--q-gap', `${st.g}mm`);
+    inner.style.setProperty('--q-inner-gap', `${st.ig}mm`);
+    inner.style.setProperty('--q-sub-gap', `${st.sg}mm`);
+    inner.style.setProperty('--ws-lh', String(st.lh));
+    inner.style.setProperty('--ws-tbl-h', `${(st.tblH * Math.min(1.08, Math.max(0.92, ansMult * 0.5 + 0.5))).toFixed(2)}mm`);
+    inner.style.setProperty('--ans-min-h', `${(st.ansH * ansMult).toFixed(2)}mm`);
+    inner.style.setProperty('--fig-svg-max-h', `${st.figH}mm`);
+    inner.style.setProperty('--svg-max-h', `${st.svgH}mm`);
+    inner.style.setProperty('--multi-svg-max-h', `${st.multiH}mm`);
+    inner.style.setProperty('--q-pad-b', `${(st.padB * Math.min(1.15, Math.max(0.85, ansMult))).toFixed(2)}mm`);
+    inner.style.setProperty('--q-pad-t', `${st.padT}mm`);
+  }
+
+  function fitSheetOverflow(sheetEl, forcedStepIdx = -1) {
+    const body = sheetEl.querySelector('.sheet-body');
+    const inner = sheetEl.querySelector('.sheet-body-inner');
+    if (!body || !inner) return { stepIdx: 0, scale: 1 };
+
+    inner.style.transform = '';
+    inner.style.width = '100%';
+
+    const availH = body.clientHeight;
+    if (availH <= 0) return { stepIdx: 0, scale: 1 };
+
+    const qCount = inner.querySelectorAll('.q-block').length;
+    const steps = buildFitSteps(qCount);
+    const ansMult = state.ansSpace === 'compact' ? 0.80 : state.ansSpace === 'wide' ? 1.24 : 1.00;
+
+    // Measure natural (un-stretched) height so flex-grow doesn't mask true content size
+    inner.classList.add('is-measuring');
+
+    let chosenIdx = steps.length - 1;
+    const startIdx = forcedStepIdx >= 0 ? Math.min(forcedStepIdx, steps.length - 1) : 0;
+
+    for (let i = startIdx; i < steps.length; i++) {
+      applyFitStep(inner, steps[i], ansMult);
+      if (inner.scrollHeight <= availH + 1) {
+        chosenIdx = i;
+        break;
+      }
+    }
+
+    const finalNaturalH = inner.scrollHeight;
+    inner.classList.remove('is-measuring');
+
+    // Final micro-scale fallback only if content still exceeds A4 body height
+    let appliedScale = 1;
+    if (finalNaturalH > availH + 1) {
+      const ratio = availH / finalNaturalH;
+      if (ratio < 1 && ratio > 0.4) {
+        appliedScale = Math.max(0.55, ratio - 0.01);
+        inner.style.transform = `scale(${appliedScale.toFixed(3)})`;
+        inner.style.width = `${(100 / appliedScale).toFixed(2)}%`;
+        inner.style.minHeight = `${(100 / appliedScale).toFixed(2)}%`;
+      }
+    } else {
+      inner.style.minHeight = '100%';
+    }
+
+    return { stepIdx: chosenIdx, scale: appliedScale };
+  }
+
+  function renderPreviewPages() {
+    const container = document.getElementById('previewScroll');
+    if (!container) return;
+
+    if (!state.worksheets.length) {
+      generateAllWorksheets();
+    }
+
+    const pagesHtml = [];
+    const isOverlay = state.outputMode === 'overlay';
+    const isSeparate = state.outputMode === 'separate';
+
+    state.worksheets.forEach(sheet => {
+      pagesHtml.push(buildWorksheetPageHTML(sheet, isOverlay));
+    });
+    if (isSeparate) {
+      state.worksheets.forEach(sheet => {
+        pagesHtml.push(buildWorksheetPageHTML(sheet, true));
+      });
+    }
+
+    container.innerHTML = pagesHtml.map(html => `<div class="sheet-scale-slot">${html}</div>`).join('');
+
+    // Fit content inside each A4 sheet, keep blank/answer pairs aligned, then scale to viewport
+    requestAnimationFrame(() => {
+      const slots = container.querySelectorAll('.sheet-scale-slot');
+      const pairBestStep = new Map();
+
+      slots.forEach(slot => {
+        const page = slot.querySelector('.sheet-page');
+        if (!page) return;
+        const res = fitSheetOverflow(page);
+        if (isSeparate) {
+          const sno = page.dataset.sheetNo;
+          const prev = pairBestStep.has(sno) ? pairBestStep.get(sno) : 0;
+          pairBestStep.set(sno, Math.max(prev, res.stepIdx));
+        }
+      });
+
+      if (isSeparate) {
+        slots.forEach(slot => {
+          const page = slot.querySelector('.sheet-page');
+          if (!page) return;
+          const targetIdx = pairBestStep.get(page.dataset.sheetNo);
+          if (typeof targetIdx === 'number' && targetIdx > 0) {
+            fitSheetOverflow(page, targetIdx);
+          }
+        });
+      }
+
+      applyPreviewZoom();
+      updatePageNav();
+    });
+  }
+
+  function applyPreviewZoom() {
+    const container = document.getElementById('previewScroll');
+    if (!container) return;
+    const slots = container.querySelectorAll('.sheet-scale-slot');
+    if (!slots.length) return;
+
+    // A4 portrait at 96dpi ≈ 793.7px x 1122.5px
+    const a4W = 793.7;
+    const a4H = 1122.5;
+    let zoom = 1;
+
+    if (state.zoomMode === 'auto') {
+      const padX = 40;
+      const padY = 44;
+      const availW = Math.max(240, container.clientWidth - padX);
+      const availH = Math.max(300, container.clientHeight - padY);
+      zoom = Math.min(availW / a4W, availH / a4H, 1.12);
+    } else {
+      zoom = parseFloat(state.zoomMode) || 1;
+    }
+
+    zoom = Math.max(0.32, zoom);
+    slots.forEach(slot => {
+      const page = slot.querySelector('.sheet-page');
+      if (!page) return;
+      slot.style.width = `${(a4W * zoom).toFixed(1)}px`;
+      slot.style.height = `${(a4H * zoom).toFixed(1)}px`;
+      page.style.transform = `scale(${zoom.toFixed(4)})`;
+    });
+  }
+
+  function updatePageNav() {
+    const container = document.getElementById('previewScroll');
+    const ind = document.getElementById('pageIndicator');
+    const prevBtn = document.getElementById('btnPrevPage');
+    const nextBtn = document.getElementById('btnNextPage');
+    if (!container || !ind) return;
+
+    const total = container.querySelectorAll('.sheet-scale-slot').length;
+    if (total === 0) {
+      ind.textContent = '0 / 0 ページ';
+      return;
+    }
+    state.currentPageIndex = Math.max(0, Math.min(state.currentPageIndex, total - 1));
+    ind.textContent = `${state.currentPageIndex + 1} / ${total} ページ`;
+    if (prevBtn) prevBtn.disabled = state.currentPageIndex <= 0;
+    if (nextBtn) nextBtn.disabled = state.currentPageIndex >= total - 1;
+  }
+
+  function scrollToPage(index) {
+    const container = document.getElementById('previewScroll');
+    if (!container) return;
+    const slots = container.querySelectorAll('.sheet-scale-slot');
+    if (index < 0 || index >= slots.length) return;
+    state.currentPageIndex = index;
+    slots[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    updatePageNav();
+  }
+
+  /* =====================================================================
+   * SECTION 7: Density Balance Estimation & UI Binding / Sync
+   * ===================================================================== */
+  function computeDensityMetrics() {
+    const cfgC = state.domains.C;
+    const cfgA = state.domains.A;
+    const cfgB = state.domains.B;
+    const cfgD = state.domains.D;
+
+    const diffOffset = (d) => (d === 'basic' ? -2 : d === 'applied' ? 2 : 0);
+
+    let load = 0;
+    if (cfgC.enabled && cfgC.count > 0) {
+      let unitC = 18 + diffOffset(cfgC.diff);
+      if (cfgC.topics.includes('c_prop_discrim') && cfgC.diff === 'applied') unitC += 1.5;
+      load += cfgC.count * unitC;
+    }
+    if (cfgA.enabled && cfgA.count > 0) {
+      let unitA = 16.5 + diffOffset(cfgA.diff);
+      if (cfgA.topics.includes('a_multi_expr')) unitA += 2.5;
+      else if (cfgA.topics.length === 1 && cfgA.topics[0] === 'a_subst') unitA -= 3;
+      load += cfgA.count * unitA;
+    }
+    if (cfgB.enabled && cfgB.count > 0) {
+      const unitB = 25 + diffOffset(cfgB.diff);
+      load += cfgB.count * unitB;
+    }
+    if (cfgD.enabled && cfgD.count > 0) {
+      const unitD = 19 + diffOffset(cfgD.diff);
+      load += cfgD.count * unitD;
+    }
+
+    const spaceMult = state.ansSpace === 'compact' ? 0.88 : state.ansSpace === 'wide' ? 1.15 : 1.00;
+    const totalPct = Math.round(load * spaceMult);
+
+    if (totalPct <= 0) {
+      return { status: 'none', text: '問題なし', barPct: 0, totalPct: 0 };
+    }
+    // Map zones onto track ticks: 0-68 -> 0-50% (ゆとり), 68-102 -> 50-75% (ちょうどいい), 102-145 -> 75-100% (密)
+    if (totalPct < 68) {
+      return {
+        status: 'relaxed',
+        text: 'ゆとりあり',
+        barPct: Math.max(8, Math.round((totalPct / 68) * 50)),
+        totalPct
+      };
+    }
+    if (totalPct <= 102) {
+      return {
+        status: 'good',
+        text: 'ちょうどいい',
+        barPct: Math.round(50 + ((totalPct - 68) / (102 - 68)) * 25),
+        totalPct
+      };
+    }
+    return {
+      status: 'dense',
+      text: totalPct > 128 ? 'かなり密' : '密（ぎっしり）',
+      barPct: Math.min(100, Math.round(75 + ((totalPct - 102) / 43) * 25)),
+      totalPct
+    };
+  }
+
+  function updateDensityMeter() {
+    const statusEl = document.getElementById('densityStatus');
+    const fillEl = document.getElementById('densityFill');
+    const trackEl = document.getElementById('densityTrack');
+    if (!statusEl || !fillEl || !trackEl) return;
+
+    const m = computeDensityMetrics();
+    const cls = `status-${m.status}`;
+    statusEl.className = `density-status ${cls}`;
+    statusEl.textContent = m.text;
+    fillEl.className = `density-fill ${cls}`;
+    fillEl.style.width = `${m.barPct}%`;
+    trackEl.setAttribute('aria-valuenow', String(m.barPct));
+    trackEl.setAttribute('aria-valuetext', m.text);
+  }
+
+  function syncUIFromState() {
+    // Enforce max 3 questions for 図形 (domain B)
+    state.domains.B.count = Math.min(3, Math.max(0, state.domains.B.count));
+
+    document.getElementById('sheetCountInput').value = state.sheetCount;
+    document.getElementById('titleInput').value = state.title;
+    document.getElementById('optShowName').checked = state.showName;
+    document.getElementById('optShowScore').checked = state.showScore;
+    document.getElementById('optShowBadge').checked = state.showBadge;
+    document.getElementById('optShowPoints').checked = state.showPoints;
+    document.getElementById('optShowRuby').checked = state.showRuby;
+
+    document.querySelectorAll('#quickCounts .quick-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.val) === state.sheetCount);
+    });
+
+    document.querySelectorAll('#ansSpaceGroup .seg-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.space === state.ansSpace);
+    });
+
+    document.querySelectorAll('#presetGrid .preset-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.preset === state.preset);
+    });
+
+    let sumQ = 0;
+    ['C', 'A', 'B', 'D'].forEach(k => {
+      const cfg = state.domains[k];
+      const card = document.getElementById(`card${k}`);
+      const onChk = document.getElementById(`dom${k}_on`);
+      const stat = document.getElementById(`dom${k}_stat`);
+      onChk.checked = cfg.enabled;
+      card.classList.toggle('is-off', !cfg.enabled || cfg.count === 0);
+
+      document.querySelectorAll(`#dom${k}_count .qcount-pill`).forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.val) === cfg.count);
+      });
+      document.querySelectorAll(`#dom${k}_diff .seg-btn`).forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.val === cfg.diff);
+      });
+      card.querySelectorAll('input[data-topic]').forEach(chk => {
+        chk.checked = cfg.topics.includes(chk.dataset.topic);
+      });
+
+      const activeQ = cfg.enabled ? cfg.count : 0;
+      sumQ += activeQ;
+      if (stat) {
+        stat.textContent = cfg.enabled && cfg.count > 0 ? `出題中：${cfg.count}問` : 'おやすみ中';
+      }
+    });
+
+    const blanksSel = document.getElementById('domD_blanks');
+    if (blanksSel) blanksSel.value = state.domains.D.blanks || 'auto';
+
+    document.getElementById('sumQuestions').textContent = sumQ;
+    document.getElementById('sumTotalPages').textContent = state.sheetCount;
+    updateDensityMeter();
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    document.getElementById('tabSettings').classList.toggle('active', tabName === 'settings');
+    document.getElementById('tabPreview').classList.toggle('active', tabName === 'preview');
+    document.getElementById('viewSettings').classList.toggle('active', tabName === 'settings');
+    document.getElementById('viewPreview').classList.toggle('active', tabName === 'preview');
+
+    if (tabName === 'settings') {
+      requestAnimationFrame(updateSettingsScale);
+    } else {
+      if (!state.worksheets.length) generateAllWorksheets();
+      renderPreviewPages();
+    }
+  }
+
+  function triggerGenerateAndOpen() {
+    if (generateAllWorksheets()) {
+      switchTab('preview');
+      showToast(`${state.sheetCount}枚分のプリントを作成しました`);
+    }
+  }
+
+  function bindEvents() {
+    // Tabs
+    document.getElementById('tabSettings').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('tabPreview').addEventListener('click', () => switchTab('preview'));
+
+    // Generate buttons
+    document.getElementById('btnGenerateTop').addEventListener('click', triggerGenerateAndOpen);
+    document.getElementById('btnGenerateMain').addEventListener('click', triggerGenerateAndOpen);
+
+    // Presets
+    document.querySelectorAll('#presetGrid .preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        const p = PRESETS[key];
+        if (!p) return;
+        state.preset = key;
+        state.title = p.title;
+        ['C', 'A', 'B', 'D'].forEach(k => {
+          state.domains[k] = JSON.parse(JSON.stringify(p.domains[k]));
+        });
+        syncUIFromState();
+        showToast(`「${btn.querySelector('.preset-name').textContent}」を適用しました`);
+      });
+    });
+
+    // Sheet count controls
+    const setCount = (v) => {
+      const clamped = Math.max(1, Math.min(20, Math.round(Number(v) || 1)));
+      state.sheetCount = clamped;
+      syncUIFromState();
+    };
+    document.getElementById('countDec').addEventListener('click', () => setCount(state.sheetCount - 1));
+    document.getElementById('countInc').addEventListener('click', () => setCount(state.sheetCount + 1));
+    document.getElementById('sheetCountInput').addEventListener('change', (e) => setCount(e.target.value));
+    document.querySelectorAll('#quickCounts .quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => setCount(btn.dataset.val));
+    });
+
+    // Paper options
+    document.getElementById('titleInput').addEventListener('input', (e) => { state.title = e.target.value; });
+    document.getElementById('optShowName').addEventListener('change', (e) => { state.showName = e.target.checked; });
+    document.getElementById('optShowScore').addEventListener('change', (e) => { state.showScore = e.target.checked; });
+    document.getElementById('optShowBadge').addEventListener('change', (e) => { state.showBadge = e.target.checked; });
+    document.getElementById('optShowPoints').addEventListener('change', (e) => { state.showPoints = e.target.checked; });
+    document.getElementById('optShowRuby').addEventListener('change', (e) => { state.showRuby = e.target.checked; });
+
+    document.querySelectorAll('#ansSpaceGroup .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ansSpace = btn.dataset.space;
+        syncUIFromState();
+      });
+    });
+
+    // Domain cards
+    ['C', 'A', 'B', 'D'].forEach(k => {
+      const onChk = document.getElementById(`dom${k}_on`);
+      onChk.addEventListener('change', () => {
+        state.preset = '';
+        state.domains[k].enabled = onChk.checked;
+        if (onChk.checked && state.domains[k].count === 0) state.domains[k].count = 1;
+        syncUIFromState();
+      });
+
+      document.querySelectorAll(`#dom${k}_count .qcount-pill`).forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.preset = '';
+          const maxAllowed = k === 'B' ? 3 : 4;
+          const val = Math.min(maxAllowed, Math.max(0, Number(btn.dataset.val)));
+          state.domains[k].count = val;
+          state.domains[k].enabled = val > 0;
+          syncUIFromState();
+        });
+      });
+
+      document.querySelectorAll(`#dom${k}_diff .seg-btn`).forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.preset = '';
+          state.domains[k].diff = btn.dataset.val;
+          syncUIFromState();
+        });
+      });
+
+      const card = document.getElementById(`card${k}`);
+      card.querySelectorAll('input[data-topic]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          state.preset = '';
+          const checked = Array.from(card.querySelectorAll('input[data-topic]:checked')).map(c => c.dataset.topic);
+          if (checked.length === 0) {
+            chk.checked = true;
+            showToast(`${DOMAIN_META[k].short}では少なくとも1つの題材を選んでください`, 'warn');
+            return;
+          }
+          state.domains[k].topics = checked;
+          updateDensityMeter();
+        });
+      });
+    });
+
+    document.getElementById('domD_blanks').addEventListener('change', (e) => {
+      state.domains.D.blanks = e.target.value;
+    });
+
+    // Preview Toolbar
+    document.querySelectorAll('#outputModeGroup button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.outputMode = btn.dataset.mode;
+        document.querySelectorAll('#outputModeGroup button').forEach(b => b.classList.toggle('active', b === btn));
+        renderPreviewPages();
+      });
+    });
+
+    document.querySelectorAll('#zoomGroup button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.zoomMode = btn.dataset.zoom;
+        document.querySelectorAll('#zoomGroup button').forEach(b => b.classList.toggle('active', b === btn));
+        applyPreviewZoom();
+      });
+    });
+
+    document.getElementById('btnPrevPage').addEventListener('click', () => scrollToPage(state.currentPageIndex - 1));
+    document.getElementById('btnNextPage').addEventListener('click', () => scrollToPage(state.currentPageIndex + 1));
+
+    document.getElementById('btnShuffle').addEventListener('click', () => {
+      if (generateAllWorksheets()) {
+        renderPreviewPages();
+        showToast('新しい数値・題材で再生成しました');
+      }
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      try {
+        window.print();
+      } catch (e) {
+        showToast('印刷ダイアログを開けませんでした', 'warn');
+      }
+    });
+
+    // Track scroll position to keep page indicator updated
+    document.getElementById('previewScroll').addEventListener('scroll', () => {
+      const container = document.getElementById('previewScroll');
+      const slots = Array.from(container.querySelectorAll('.sheet-scale-slot'));
+      if (!slots.length) return;
+      const top = container.scrollTop + 80;
+      let best = 0;
+      for (let i = 0; i < slots.length; i++) {
+        if (slots[i].offsetTop <= top) best = i;
+      }
+      if (best !== state.currentPageIndex) {
+        state.currentPageIndex = best;
+        updatePageNav();
+      }
+    });
+
+    // ResizeObserver & window.resize for flawless responsive scaling
+    const onResize = () => {
+      updateSettingsScale();
+      if (state.activeTab === 'preview' && state.zoomMode === 'auto') {
+        applyPreviewZoom();
+      }
+    };
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(onResize);
+      ro.observe(document.getElementById('viewSettings'));
+      ro.observe(document.getElementById('previewScroll'));
+    }
+  }
+
+  /* =====================================================================
+   * SECTION 8: Initialization
+   * ===================================================================== */
+  function init() {
+    try {
+      syncUIFromState();
+      bindEvents();
+      generateAllWorksheets();
+      updateSettingsScale();
+      // Re-run after fonts settle
+      setTimeout(updateSettingsScale, 120);
+    } catch (err) {
+      console.error('Initialization error:', err);
+      showToast('初期化中にエラーが発生しました', 'warn');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
